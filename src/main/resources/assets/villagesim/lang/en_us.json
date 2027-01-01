@@ -1,4 +1,5 @@
 {
+  "commands.villagesim.wear": "Paths updated",
   "message.villagesim.arrears": "The treasury of %s owes its villagers %s coins of salary",
   "message.villagesim.merchant": "I am a travelling merchant. I buy what your storage can spare.",
   "message.villagesim.merchant_arrived": "A travelling merchant has arrived in %s",

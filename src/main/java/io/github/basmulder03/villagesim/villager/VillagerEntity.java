@@ -9,6 +9,7 @@ import io.github.basmulder03.villagesim.job.Skill;
 import io.github.basmulder03.villagesim.village.Economy;
 import io.github.basmulder03.villagesim.wardrobe.Outfit;
 import io.github.basmulder03.villagesim.wardrobe.Wardrobes;
+import io.github.basmulder03.villagesim.wear.Wear;
 import io.github.basmulder03.villagesim.work.Task;
 import io.github.basmulder03.villagesim.work.Tasks;
 import io.github.basmulder03.villagesim.work.WorkGoal;
@@ -191,6 +192,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     @Override
     public void aiStep() {
         super.aiStep();
+        Wear.step(this);
         // Villagers from eggs, commands or older saves have no clothes yet.
         if (!level().isClientSide() && entityData.get(OUTFIT).isEmpty() && tickCount % 20 == 1) {
             dress(Wardrobes.DEFAULT);

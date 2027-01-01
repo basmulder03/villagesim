@@ -12,6 +12,7 @@ import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.VillageService;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.village.TradeOffer;
+import io.github.basmulder03.villagesim.wear.Wear;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
 import java.util.Arrays;
@@ -87,6 +88,13 @@ public final class VillageSimCommand {
                 // Calls the travelling merchant now, to the village you stand in.
                 .then(Commands.literal("merchant").requires(VillageSimCommand::allowed)
                         .executes(MoneyCommands::merchant))
+                // Does the daily wearing of paths now.
+                .then(Commands.literal("wear").requires(VillageSimCommand::allowed).executes(context -> {
+                    Wear.update(context.getSource().getLevel());
+                    context.getSource().sendSuccess(
+                            () -> Component.translatable("commands.villagesim.wear"), false);
+                    return 1;
+                }))
                 .then(Commands.literal("action").requires(VillageSimCommand::allowed)
                         .then(Commands.argument("action", StringArgumentType.word())
                                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(
