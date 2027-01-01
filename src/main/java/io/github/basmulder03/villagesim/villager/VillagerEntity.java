@@ -7,6 +7,7 @@ import io.github.basmulder03.villagesim.job.JobService;
 import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.job.Skill;
 import io.github.basmulder03.villagesim.village.Economy;
+import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.village.Reputation;
 import io.github.basmulder03.villagesim.wardrobe.Outfit;
 import io.github.basmulder03.villagesim.wardrobe.Wardrobes;
@@ -382,7 +383,10 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
             perform(VillagerAction.TALK, 60);
             if (isHungry() && held.is(Tasks.MEALS)) {
                 eat(held);
-                Reputation.change(this, server, Reputation.FED);
+                // Food bought from a village feeds and pleases; any other only feeds.
+                if (Made.is(held)) {
+                    Reputation.change(this, server, Reputation.FED);
+                }
                 if (!player.getAbilities().instabuild) {
                     held.shrink(1);
                 }

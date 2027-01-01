@@ -26,6 +26,7 @@ import io.github.basmulder03.villagesim.registry.ModBlocks;
 import io.github.basmulder03.villagesim.job.JobDefinition;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.registry.ModItems;
+import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerConversion;
 import io.github.basmulder03.villagesim.wardrobe.Wardrobes;
@@ -49,6 +50,8 @@ public final class VillageSim {
         ModEntities.register(modBus);
         ModBlocks.register(modBus);
         ModItems.register(modBus);
+        Made.register(modBus);
+        NeoForge.EVENT_BUS.addListener(Made::tooltip);
         NeoForge.EVENT_BUS.addListener(JobDefinition.DATA::register);
         NeoForge.EVENT_BUS.addListener(TokenEvents::onPlace);
         NeoForge.EVENT_BUS.addListener(TokenEvents::onBreak);

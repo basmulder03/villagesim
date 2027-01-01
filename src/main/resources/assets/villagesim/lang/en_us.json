@@ -1,4 +1,5 @@
 {
+  "tooltip.villagesim.villager_made": "Villager-made",
   "message.villagesim.loan": "You owe the bank of %s %s coins; %s days left of the term",
   "message.villagesim.loan_limit": "The bank of %s would lend you up to %s coins",
   "message.villagesim.loan_refused": "The bank will lend you no more than %s coins now",

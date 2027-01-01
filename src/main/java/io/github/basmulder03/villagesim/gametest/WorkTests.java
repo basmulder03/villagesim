@@ -3,6 +3,7 @@ package io.github.basmulder03.villagesim.gametest;
 import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.building.BuildingType;
 import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.path.Routes;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -112,6 +113,7 @@ final class WorkTests {
         check(scene.stored(Items.WHEAT) == 1, "no wheat in storage");
         check(scene.worker().getInventory().isEmpty(), "the farmer kept something");
         new WorkGoal(scene.worker()).tick(); // must cope with having no task
+        check(Made.is(scene.chest().getItem(0)), "the harvest is not marked as villager-made");
         scene.end();
         helper.succeed();
     }
@@ -263,7 +265,7 @@ final class WorkTests {
         // The merchant buys only what is above the keep amount.
         village = VillageStore.find(level.getServer(), village.id()).orElseThrow().withKeep("minecraft:wheat", 10);
         VillageStore.save(level.getServer(), village);
-        scene.chest().setItem(0, new ItemStack(Items.WHEAT, 23));
+        scene.chest().setItem(0, Made.mark(new ItemStack(Items.WHEAT, 23)));
         long before = village.treasury();
         VillagerEntity merchant = Trade.arrive(level, village).orElseThrow();
         check(merchant.isMerchant() && Requests.hungry(level, village).isEmpty(), "not a merchant");
@@ -275,6 +277,10 @@ final class WorkTests {
         check(Tasks.find(merchant, Set.of(), false).isEmpty(), "still trading");
         merchant.discard();
         level.removeBlock(bed, false);
+        // A player's own stock is not for sale.
+        scene.chest().setItem(20, new ItemStack(Items.APPLE, 64));
+        Trade.sell(scene.level(), VillageStore.find(scene.level().getServer(), scene.village().id()).orElseThrow());
+        check(scene.chest().countItem(Items.APPLE) == 64, "unmarked goods were sold");
         scene.end();
         helper.succeed();
     }
