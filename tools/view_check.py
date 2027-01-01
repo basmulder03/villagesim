@@ -1,4 +1,4 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories|work|guard|lunch|merchant|maze|paths]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories|work|guard|lunch|merchant|maze|paths|build]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, shutil, signal, subprocess, sys, time
@@ -331,7 +331,63 @@ def paths_scene(run):
     return watch
 
 
-SCENES = {"paths": paths_scene, "maze": maze_scene, "merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
+def build_scene(run):
+    """A builder puts up a house from full chests, then raises it a level."""
+    clear_villagers(run)
+    run("kill @e[type=item]")
+    run("fill -6 139 -6 22 139 22 minecraft:grass_block")
+    run("execute positioned 8 140 8 run villagesim village create Oakford")
+    run("fill 0 140 10 6 144 16 minecraft:oak_planks hollow")
+    run("fill 0 145 10 6 145 16 minecraft:dark_oak_slab")
+    run("setblock 3 141 10 minecraft:oak_door[half=lower,facing=south]")
+    run("setblock 3 142 10 minecraft:oak_door[half=upper,facing=south]")
+    run("setblock 1 141 12 minecraft:torch")
+    stock = [("oak_planks", 64), ("oak_planks", 64), ("oak_log", 32), ("spruce_planks", 64), ("glass", 16),
+             ("oak_door", 1), ("torch", 4), ("red_bed", 1)]
+    for number, x in enumerate((1, 2, 4, 5)):
+        run(f"setblock {x} 141 15 minecraft:chest[facing=north]")
+        for slot, (item, count) in enumerate(stock[number * 2:number * 2 + 2]):
+            run(f"item replace block {x} 141 15 container.{slot} with minecraft:{item} {count}")
+    run("setblock 4 142 9 villagesim:storage_token[facing=north,valid=false]")
+    print(run("execute positioned 4 142 9 run villagesim building check"))
+    # Ordered from a spot on the ground, facing south, so the door is towards the camera.
+    print(run("execute positioned 12 140 5 rotated 0 0 as Dev run villagesim village build house"))
+    run("tp Dev 18 147 -1 facing 11 141 9")
+
+    def state(label):
+        for what in ("Pos", "Inventory"):
+            print(label, run("data get entity @e[type=villagesim:villager,limit=1] " + what).split("data: ")[-1])
+
+    def watch():
+        run("execute as Dev run villagesim debug villagers")
+        run("execute as Dev run villagesim debug build")
+        run("summon villagesim:villager 9 140 5 {job:\"builder\"}")
+        for i in range(3):
+            time.sleep(7)
+            state(i)
+        shot(out.replace(".png", "_1.png"))
+        run("execute as Dev run villagesim debug villagers")
+        run("execute as Dev run villagesim debug build")
+        run("tick rate 100")
+        for i in range(4):
+            time.sleep(15)
+            run("time set 1000")
+        run("tick rate 20")
+        state("built")
+        shot(out.replace(".png", "_2.png"))
+        print(run("execute positioned 12 140 7 as Dev run villagesim village upgrade"))
+        run("time set 1000")
+        run("tick rate 100")
+        time.sleep(40)
+        run("tick rate 20")
+        time.sleep(3)
+        state("upgraded")
+        shot(out.replace(".png", "_3.png"))
+        return ""
+    return watch
+
+
+SCENES = {"build": build_scene, "paths": paths_scene, "maze": maze_scene, "merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
 
 
 def shot(path):
@@ -387,7 +443,7 @@ with devserver.running(version, "view-check") as run:
         before_shot = SCENES[scene](run)
         subprocess.run(["wmctrl", "-i", "-r", mine, "-b", "add,maximized_vert,maximized_horz"])
         subprocess.run(["wmctrl", "-i", "-a", mine])
-        time.sleep(15 if scene not in ("work", "guard", "lunch", "merchant", "maze", "paths") else 1)
+        time.sleep(15 if scene not in ("work", "guard", "lunch", "merchant", "maze", "paths", "build") else 1)
         if before_shot:  # something short-lived: start it just before the picture
             print(before_shot().strip())
             time.sleep(2.5)

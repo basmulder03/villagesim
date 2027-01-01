@@ -204,6 +204,8 @@ JOB_CLOTHES = {
     "cook": {"top": ("apron_grey", "apron_red"), "legs": ("trousers_black", "skirt_grey"), "hat": ("cap_grey",)},
     "courier": {"top": ("tunic_blue",), "legs": ("trousers_black", "trousers_blue", "skirt_blue"),
                 "shoes": ("shoes_tan",), "hat": ("cap_blue",)},
+    "builder": {"top": ("vest_ochre", "tunic_red"), "legs": ("trousers_blue", "trousers_brown"), "shoes": ("shoes_black",),
+                "hat": ("cap_grey", "cap_blue")},
     "merchant": {"top": ("vest_blue",), "legs": ("trousers_brown", "skirt_ochre"), "shoes": ("shoes_tan",),
                  "hat": ("straw",)},
     "guard": {"top": ("tunic_grey",), "legs": ("trousers_black",), "shoes": ("shoes_black",), "hat": ("cap_red",)},

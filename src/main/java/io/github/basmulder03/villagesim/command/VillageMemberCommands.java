@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
+import io.github.basmulder03.villagesim.work.Builds;
 import io.github.basmulder03.villagesim.work.Requests;
 import java.util.Locale;
 import java.util.Optional;
@@ -35,6 +36,7 @@ final class VillageMemberCommands {
         CommandSourceStack source = context.getSource();
         return here(source).map(village -> {
             source.sendSuccess(() -> Requests.describe(source.getLevel(), village), false);
+            Builds.missing(source.getLevel(), village).forEach(line -> source.sendSuccess(() -> line, false));
             return 1;
         }).orElse(0);
     }

@@ -1,4 +1,13 @@
 {
+  "job.villagesim.builder": "builder",
+  "item.villagesim.builder_token": "Builder Token",
+  "commands.villagesim.build.unknown": "There is no blueprint %s",
+  "message.villagesim.build_ordered": "%s (level %s) ordered: a builder takes the materials from storage",
+  "message.villagesim.build_outside": "The whole building has to be inside your village",
+  "message.villagesim.build_overlap": "Another building is planned or standing there",
+  "message.villagesim.build_nothing": "There is nothing here to upgrade",
+  "message.villagesim.build_done": "Finished: %s. Hang its token beside the door.",
+  "message.villagesim.build_needs": "The builder still needs for %s: %s",
   "commands.villagesim.wear": "Paths updated",
   "message.villagesim.arrears": "The treasury of %s owes its villagers %s coins of salary",
   "message.villagesim.merchant": "I am a travelling merchant. I buy what your storage can spare.",

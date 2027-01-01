@@ -71,6 +71,9 @@ public final class GameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> WEAR =
             FUNCTIONS.register("wear", () -> WorkTests::wear);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> BUILD =
+            FUNCTIONS.register("builder_works", () -> WorkTests::builder);
+
     public static void register(IEventBus modBus) {
         FUNCTIONS.register(modBus);
         modBus.addListener(GameTests::registerTests);
@@ -94,6 +97,7 @@ public final class GameTests {
         add(event, environment, TRADE);
         add(event, environment, ROUTE);
         add(event, environment, WEAR);
+        add(event, environment, BUILD);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment,
@@ -180,6 +184,11 @@ public final class GameTests {
     @GameTest(template = "empty")
     public static void wear(GameTestHelper helper) {
         WorkTests.wear(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void builderWorks(GameTestHelper helper) {
+        WorkTests.builder(helper);
     }
     //?}
 }
