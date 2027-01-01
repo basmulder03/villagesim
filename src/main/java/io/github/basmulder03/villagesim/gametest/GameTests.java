@@ -77,6 +77,9 @@ public final class GameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> MINE =
             FUNCTIONS.register("miner_works", () -> WorkTests::miner);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> OFFLINE =
+            FUNCTIONS.register("offline_catch_up", () -> WorkTests::offline);
+
     public static void register(IEventBus modBus) {
         FUNCTIONS.register(modBus);
         modBus.addListener(GameTests::registerTests);
@@ -102,6 +105,7 @@ public final class GameTests {
         add(event, environment, WEAR);
         add(event, environment, BUILD);
         add(event, environment, MINE);
+        add(event, environment, OFFLINE);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment,
@@ -198,6 +202,11 @@ public final class GameTests {
     @GameTest(template = "empty")
     public static void minerWorks(GameTestHelper helper) {
         WorkTests.miner(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void offlineCatchUp(GameTestHelper helper) {
+        WorkTests.offline(helper);
     }
     //?}
 }

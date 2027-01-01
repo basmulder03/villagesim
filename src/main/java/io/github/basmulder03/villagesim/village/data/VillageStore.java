@@ -1,6 +1,7 @@
 package io.github.basmulder03.villagesim.village.data;
 
 import com.mojang.logging.LogUtils;
+import io.github.basmulder03.villagesim.village.History;
 import io.github.basmulder03.villagesim.village.Village;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -81,7 +82,7 @@ public final class VillageStore {
         return ids(server).map(existing -> {
             Village village = new Village(UUID.randomUUID(), name, level.dimension(), center.immutable(), owner,
                     Set.of(), chunks, List.of(), Village.STARTING_TREASURY, List.of(),
-                    Map.of(), List.of(), Map.of(), Map.of(), Map.of());
+                    Map.of(), List.of(), Map.of(), Map.of(), Map.of(), History.NONE);
             save(server, village);
             List<UUID> ids = new ArrayList<>(existing);
             ids.add(village.id());

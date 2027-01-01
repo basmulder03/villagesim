@@ -13,7 +13,7 @@ import net.minecraft.nbt.NbtOps;
 /** The saved form of a village. Add a migration step here whenever the layout changes. */
 public final class VillageFormat {
     /**
-     * Schema 9 added loans. Schema 8 added reputation. Schema 7 added recently sold lots. Schema 6 added building sites. Schema 5 added keep amounts. Schema 4 added the treasury and its log. Schema 3
+     * Schema 10 added the gathering history. Schema 9 added loans. Schema 8 added reputation. Schema 7 added recently sold lots. Schema 6 added building sites. Schema 5 added keep amounts. Schema 4 added the treasury and its log. Schema 3
      * added buildings. Schema 2 added ownership and claimed chunks. Version 1 villages get the old starting claim of
      * radius 2.
      */
@@ -21,7 +21,7 @@ public final class VillageFormat {
             VillageFormat::addOwnershipAndClaim, VillageFormat::addBuildings, VillageFormat::addTreasury,
             VillageFormat::addKeepAmounts, VillageFormat::addSites,
             VillageFormat::addGlut, VillageFormat::addReputation,
-            VillageFormat::addLoans));
+            VillageFormat::addLoans, VillageFormat::addHistory));
 
     private VillageFormat() {
     }
@@ -47,6 +47,16 @@ public final class VillageFormat {
 
     private static CompoundTag addKeepAmounts(CompoundTag tag) {
         tag.put("keep", new CompoundTag());
+        return tag;
+    }
+
+    private static CompoundTag addHistory(CompoundTag tag) {
+        CompoundTag history = new CompoundTag();
+        history.putLong("seen", 0);
+        history.putLong("day", 0);
+        history.put("today", new CompoundTag());
+        history.put("rate", new CompoundTag());
+        tag.put("history", history);
         return tag;
     }
 

@@ -1,4 +1,5 @@
 {
+  "message.villagesim.caught_up": "%s carried on for %s days: %s items gathered, %s meals eaten, %s blocks built or dug",
   "block.villagesim.market_token": "Market Token",
   "transaction.villagesim.goods": "+%s  goods bought at the market by %s",
   "transaction.villagesim.sales_tax": "+%s  sales tax of %s",

@@ -242,6 +242,7 @@ public final class Tasks {
                             .ifPresent(stack -> stack.shrink(1));
                     level.destroyBlock(pos, false, villager);
                     level.setBlockAndUpdate(pos, crop.getStateForAge(0));
+                    Offline.gathered(villager, drops);
                     keep(villager, drops);
                     villager.addExperience(XP);
                 }));
@@ -258,8 +259,10 @@ public final class Tasks {
                 .map(pos -> new Task("chop", () -> pos, VillagerAction.WORK, 100, () -> trunk.test(pos), () -> {
                     Block log = level.getBlockState(pos).getBlock();
                     for (BlockPos part : tree(level, village, pos)) {
-                        keep(villager, Made.mark(Block.getDrops(level.getBlockState(part), level, part, null, villager,
-                                villager.getMainHandItem())));
+                        List<ItemStack> felled = Made.mark(Block.getDrops(level.getBlockState(part), level,
+                                part, null, villager, villager.getMainHandItem()));
+                        Offline.gathered(villager, felled);
+                        keep(villager, felled);
                         level.destroyBlock(part, false, villager);
                     }
                     replant(level, pos, log);
@@ -343,13 +346,17 @@ public final class Tasks {
         return nearest(villager, storage.stream().filter(pos -> dish(level, pos).isPresent()))
                 .map(pos -> new Task("cook", () -> pos, VillagerAction.WORK, 60,
                         () -> dish(level, pos).isPresent(), () -> {
-                            Dish dish = dish(level, pos).orElseThrow();
-                            Container chest = chest(level, pos);
-                            take(chest, dish.from(), dish.count());
-                            keep(villager, List.of(HopperBlockEntity.addItem(null, chest,
-                                    Made.mark(new ItemStack(dish.to())), null)));
+                            keep(villager, List.of(HopperBlockEntity.addItem(null, chest(level, pos),
+                                    cookOne(level, pos), null)));
                             villager.addExperience(XP);
                         }));
+    }
+
+    /** Takes the ingredients of one dish out of the chest and returns the dish; only when it can cook. */
+    static ItemStack cookOne(ServerLevel level, BlockPos pos) {
+        Dish dish = dish(level, pos).orElseThrow();
+        take(chest(level, pos), dish.from(), dish.count());
+        return Made.mark(new ItemStack(dish.to()));
     }
 
     private static Optional<Dish> dish(ServerLevel level, BlockPos pos) {
