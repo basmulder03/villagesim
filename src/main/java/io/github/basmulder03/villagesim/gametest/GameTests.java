@@ -48,6 +48,17 @@ public final class GameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> TOKENS =
             FUNCTIONS.register("structure_tokens", () -> VillageTests::structureTokens);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> FARMER =
+            FUNCTIONS.register("farmer_works", () -> WorkTests::farmer);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> LUMBERJACK =
+            FUNCTIONS.register("lumberjack_works", () -> WorkTests::lumberjack);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> COOK =
+            FUNCTIONS.register("cook_works", () -> WorkTests::cook);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> COURIER =
+            FUNCTIONS.register("courier_works", () -> WorkTests::courier);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> GUARD =
+            FUNCTIONS.register("guard_works", () -> WorkTests::guard);
+
     public static void register(IEventBus modBus) {
         FUNCTIONS.register(modBus);
         modBus.addListener(GameTests::registerTests);
@@ -62,6 +73,11 @@ public final class GameTests {
         add(event, environment, ACTIONS);
         add(event, environment, TOWN_HALL);
         add(event, environment, TOKENS);
+        add(event, environment, FARMER);
+        add(event, environment, LUMBERJACK);
+        add(event, environment, COOK);
+        add(event, environment, COURIER);
+        add(event, environment, GUARD);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment,
@@ -103,6 +119,31 @@ public final class GameTests {
     @GameTest(template = "empty")
     public static void structureTokens(GameTestHelper helper) {
         VillageTests.structureTokens(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void farmerWorks(GameTestHelper helper) {
+        WorkTests.farmer(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void lumberjackWorks(GameTestHelper helper) {
+        WorkTests.lumberjack(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void cookWorks(GameTestHelper helper) {
+        WorkTests.cook(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void courierWorks(GameTestHelper helper) {
+        WorkTests.courier(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void guardWorks(GameTestHelper helper) {
+        WorkTests.guard(helper);
     }
     //?}
 }
