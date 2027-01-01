@@ -63,7 +63,7 @@ final class VillageMemberCommands {
         });
     }
 
-    private static Optional<Village> here(CommandSourceStack source) {
+    static Optional<Village> here(CommandSourceStack source) {
         Optional<Village> village = VillageStore.at(source.getLevel(), BlockPos.containing(source.getPosition()));
         if (village.isEmpty()) {
             source.sendFailure(Component.translatable("message.villagesim.stand_in_village"));

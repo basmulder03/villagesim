@@ -37,7 +37,8 @@ public final class JobService {
 
     public static Component describe(VillagerEntity villager) {
         return villager.job()
-                .map(job -> Component.translatable("message.villagesim.job", name(job), villager.skillLevel()))
+                .map(job -> Component.translatable("message.villagesim.job", name(job), villager.skillLevel(),
+                        villager.coins()))
                 .orElseGet(() -> Component.translatable("message.villagesim.job_none"));
     }
 

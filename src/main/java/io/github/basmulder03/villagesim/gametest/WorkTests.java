@@ -5,6 +5,8 @@ import io.github.basmulder03.villagesim.building.BuildingType;
 import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.village.Claims;
+import io.github.basmulder03.villagesim.village.Economy;
+import io.github.basmulder03.villagesim.village.data.WalletStore;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
@@ -178,8 +180,19 @@ final class WorkTests {
         check(Requests.status(scene.level(), scene.village()) == MealRequest.ASK_PLAYER, "nobody to ask");
         scene.chest().setItem(0, new ItemStack(Items.BREAD, 2));
         check(Requests.status(scene.level(), scene.village()) == MealRequest.DELIVER, "stored bread unused");
+        // Payday, then a paid meal.
+        guest.setJob(JobType.FARMER);
+        check(Economy.paySalary(guest) && guest.coins() == 10, "no salary was paid");
         List<String> done = scene.work();
         check(done.equals(List.of("fetch meal", "serve")), "courier did " + done);
+        Village paid = VillageStore.find(scene.level().getServer(), scene.village().id()).orElseThrow();
+        check(guest.coins() == 10 - Economy.MEAL_PRICE
+                && paid.treasury() == Village.STARTING_TREASURY - 10 + Economy.MEAL_PRICE && paid.log().size() == 2,
+                "the money does not add up");
+        var server = scene.level().getServer();
+        java.util.UUID player = java.util.UUID.randomUUID();
+        check(WalletStore.add(server, player, 5) && !WalletStore.add(server, player, -6)
+                && WalletStore.balance(server, player).equals(Optional.of(5L)), "the wallet does not add up");
         check(!guest.isHungry() && scene.stored(Items.BREAD) == 1, "the guest was not fed");
         // With no courier on duty the villager goes itself.
         scene.worker().discard();

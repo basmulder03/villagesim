@@ -6,6 +6,7 @@ import io.github.basmulder03.villagesim.job.JobDefinition;
 import io.github.basmulder03.villagesim.job.JobService;
 import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.job.Skill;
+import io.github.basmulder03.villagesim.village.Economy;
 import io.github.basmulder03.villagesim.wardrobe.Outfit;
 import io.github.basmulder03.villagesim.wardrobe.Wardrobes;
 import io.github.basmulder03.villagesim.work.Task;
@@ -74,6 +75,11 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     /** Ticks a villager goes on one meal: half a day. */
     public static final int HUNGRY_AFTER = 12000;
     private int sinceMeal;
+    /** One day of work between salaries. */
+    public static final int PAY_EVERY = 24000;
+    private static final int PAY_RETRY = 600;
+    private int sincePay;
+    private int coins;
     private int actionTicksLeft;
     private VillagerAction previousAction = VillagerAction.IDLE;
     // No initializer: the data callback can run from the superclass constructor.
@@ -191,6 +197,18 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         if (!level().isClientSide() && sinceMeal < HUNGRY_AFTER) {
             sinceMeal++;
         }
+        if (!level().isClientSide() && job != null && ++sincePay >= PAY_EVERY) {
+            // An unpaid salary is asked for again soon.
+            sincePay = Economy.paySalary(this) ? 0 : PAY_EVERY - PAY_RETRY;
+        }
+    }
+
+    public int coins() {
+        return coins;
+    }
+
+    public void addCoins(int amount) {
+        coins += amount;
     }
 
     public boolean isHungry() {
@@ -346,6 +364,8 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         output.putString("job", job().map(JobType::id).orElse(""));
         output.putInt("job_experience", experience);
         output.putInt("since_meal", sinceMeal);
+        output.putInt("since_pay", sincePay);
+        output.putInt("coins", coins);
         writeInventoryToTag(output);
     }
 
@@ -358,6 +378,8 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         readJob(input.getStringOr("job", ""), input.getIntOr("job_experience", 0));
         readInventoryFromTag(input);
         sinceMeal = input.getIntOr("since_meal", 0);
+        sincePay = input.getIntOr("since_pay", 0);
+        coins = input.getIntOr("coins", 0);
     }
     *///?} else {
     @Override
@@ -369,6 +391,8 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         tag.putString("job", job().map(JobType::id).orElse(""));
         tag.putInt("job_experience", experience);
         tag.putInt("since_meal", sinceMeal);
+        tag.putInt("since_pay", sincePay);
+        tag.putInt("coins", coins);
         writeInventoryToTag(tag, registryAccess());
     }
 
@@ -381,6 +405,8 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         readJob(tag.getString("job"), tag.getInt("job_experience"));
         readInventoryFromTag(tag, registryAccess());
         sinceMeal = tag.getInt("since_meal");
+        sincePay = tag.getInt("since_pay");
+        coins = tag.getInt("coins");
     }
     //?}
 }

@@ -80,7 +80,7 @@ public final class VillageStore {
         MinecraftServer server = level.getServer();
         return ids(server).map(existing -> {
             Village village = new Village(UUID.randomUUID(), name, level.dimension(), center.immutable(), owner,
-                    Set.of(), chunks, List.of());
+                    Set.of(), chunks, List.of(), Village.STARTING_TREASURY, List.of());
             save(server, village);
             List<UUID> ids = new ArrayList<>(existing);
             ids.add(village.id());

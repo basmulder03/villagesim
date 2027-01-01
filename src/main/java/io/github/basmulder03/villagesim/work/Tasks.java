@@ -4,6 +4,7 @@ import io.github.basmulder03.villagesim.VillageSim;
 import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.building.BuildingType;
 import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.village.Economy;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
@@ -123,6 +124,7 @@ public final class Tasks {
                         () -> villager.isHungry() && meal(level, pos).isPresent(), () -> {
                             Container chest = chest(level, pos);
                             villager.eat(chest.removeItem(meal(level, pos).orElseThrow(), 1));
+                            Economy.buyMeal(villager);
                         }));
     }
 
@@ -142,6 +144,7 @@ public final class Tasks {
                 return Optional.of(new Task("serve", to::blockPosition, VillagerAction.WORK, 10,
                         () -> to.isAlive() && to.isHungry(), () -> {
                             to.eat(carried.removeItem(held, 1));
+                            Economy.buyMeal(to);
                             courier.addExperience(XP);
                         }));
             }
