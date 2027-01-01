@@ -1,4 +1,4 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories|work|guard|lunch|merchant]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories|work|guard|lunch|merchant|maze]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, shutil, signal, subprocess, sys, time
@@ -253,7 +253,45 @@ def merchant_scene(run):
     return watch
 
 
-SCENES = {"merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
+def maze_scene(run):
+    """A courier's long way to the storage: around two walls whose gaps lie at opposite ends."""
+    clear_villagers(run)
+    run("forceload add -16 -16 79 31")
+    run("fill -4 139 -6 64 139 22 minecraft:grass_block")
+    run("fill -4 140 -6 64 145 22 minecraft:air")
+    run("execute positioned 30 140 8 run villagesim village create Longwalk")
+    for x, gap in ((20, 19), (38, -3)):
+        run(f"fill {x} 140 -6 {x} 142 22 minecraft:cobblestone_wall")
+        run(f"fill {x} 140 -6 {x} 141 22 minecraft:stone_bricks")
+        run(f"fill {x} 140 {gap - 1} {x} 142 {gap + 1} minecraft:air")
+    run("fill 52 140 4 59 144 11 minecraft:oak_planks hollow")
+    run("setblock 52 141 7 minecraft:oak_door[half=lower,facing=east]")
+    run("setblock 52 142 7 minecraft:oak_door[half=upper,facing=east]")
+    run("setblock 57 141 9 minecraft:torch")
+    for z in (6, 7, 8, 9):
+        run(f"setblock 58 141 {z} minecraft:chest[facing=west]")
+    run("setblock 51 142 8 villagesim:storage_token[facing=west,valid=false]")
+    print(run("execute as Dev positioned 51 142 8 run villagesim building check"))
+    run("summon minecraft:item 4 140 8 {Age:700,Item:{id:\"minecraft:apple\",count:5}}")
+    run("execute as Dev run villagesim debug paths")
+    run("execute as Dev run villagesim debug villagers")
+    run("tp Dev 29 180 -10 facing 29 140 10")
+
+    def watch():
+        time.sleep(10)  # until the client's notices are gone
+        run("summon villagesim:villager 2 140 8 {job:\"courier\"}")
+        positions = []
+        for number in range(1, 31):
+            time.sleep(2)
+            if number in (3, 5, 8):
+                shot(out.replace(".png", f"_{number}.png"))
+            positions.append(run("data get entity @e[type=villagesim:villager,limit=1] Pos").split("data: ")[-1])
+        return "\n".join(positions[::3]) + "\n" + run("data get block 58 141 6 Items") + run(
+            "data get block 58 141 7 Items") + run("data get block 58 141 8 Items") + run("data get block 58 141 9 Items")
+    return watch
+
+
+SCENES = {"maze": maze_scene, "merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
 
 
 def shot(path):
@@ -309,7 +347,7 @@ with devserver.running(version, "view-check") as run:
         before_shot = SCENES[scene](run)
         subprocess.run(["wmctrl", "-i", "-r", mine, "-b", "add,maximized_vert,maximized_horz"])
         subprocess.run(["wmctrl", "-i", "-a", mine])
-        time.sleep(15 if scene not in ("work", "guard", "lunch", "merchant") else 1)
+        time.sleep(15 if scene not in ("work", "guard", "lunch", "merchant", "maze") else 1)
         if before_shot:  # something short-lived: start it just before the picture
             print(before_shot().strip())
             time.sleep(2.5)

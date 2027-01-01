@@ -3,6 +3,9 @@ package io.github.basmulder03.villagesim.gametest;
 import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.building.BuildingType;
 import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.path.Routes;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Economy;
@@ -256,6 +259,30 @@ final class WorkTests {
         merchant.discard();
         level.removeBlock(bed, false);
         scene.end();
+        helper.succeed();
+    }
+
+    /** A long walled walk in the world: the route goes through the only door, and notices when it is bricked up. */
+    static void route(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos from = helper.absolutePos(new BlockPos(0, 90, 0));
+        BlockPos.betweenClosed(from.offset(-1, -1, -3), from.offset(40, 2, 3)).forEach(pos -> {
+            boolean floor = pos.getY() == from.getY() - 1;
+            boolean wall = pos.getX() == from.getX() + 20;
+            level.setBlock(pos, (floor || wall ? Blocks.STONE : Blocks.AIR).defaultBlockState(), Block.UPDATE_ALL);
+        });
+        BlockPos door = from.offset(20, 0, 2);
+        level.setBlock(door, Blocks.OAK_DOOR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(door.above(), Blocks.OAK_DOOR.defaultBlockState()
+                .setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
+        BlockPos to = from.offset(38, 0, 0);
+        List<BlockPos> found = Routes.find(level, from, to).orElseThrow();
+        check(!found.isEmpty() && found.getLast().equals(to), "no route through the door: " + found);
+        level.setBlock(door.above(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(door, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        check(Routes.find(level, from, to).orElseThrow().isEmpty(), "the route goes through a wall");
+        BlockPos.betweenClosed(from.offset(-1, -1, -3), from.offset(40, 2, 3))
+                .forEach(pos -> level.removeBlock(pos, false));
         helper.succeed();
     }
 

@@ -4,8 +4,11 @@ import io.github.basmulder03.villagesim.job.JobDefinition;
 import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
+import io.github.basmulder03.villagesim.path.Routes;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -23,6 +26,9 @@ public final class WorkGoal extends Goal {
     private static final int GIVE_UP_TICKS = 300;
     private static final int SEARCH_TICKS = 40;
     private static final int FORGET_UNREACHABLE_TICKS = 1200;
+    /** Further than this, the walk follows a route over the region graph; vanilla path finding covers the legs. */
+    private static final double FAR_SQR = 20 * 20;
+    private static final double PASSED_SQR = 2.5 * 2.5;
 
     private final VillagerEntity villager;
     private final Set<BlockPos> unreachable = new HashSet<>();
@@ -30,6 +36,8 @@ public final class WorkGoal extends Goal {
     private int wait;
     private int walked;
     private int left;
+    /** Waypoints still ahead; null while no route was asked for. */
+    private List<BlockPos> route;
 
     public WorkGoal(VillagerEntity villager) {
         this.villager = villager;
@@ -47,6 +55,11 @@ public final class WorkGoal extends Goal {
     /** For the debug view: the current task, if any. */
     public Optional<Task> task() {
         return Optional.ofNullable(task);
+    }
+
+    /** For the debug view. */
+    public List<BlockPos> route() {
+        return route == null || task == null ? List.of() : route;
     }
 
     @Override
@@ -82,6 +95,7 @@ public final class WorkGoal extends Goal {
     public void start() {
         walked = 0;
         left = 0;
+        route = null;
     }
 
     @Override
@@ -122,8 +136,23 @@ public final class WorkGoal extends Goal {
             if (task.name().equals("deliver")) {
                 villager.perform(VillagerAction.CARRY, 20);
             }
-            villager.getNavigation().moveTo(center.x, center.y, center.z, 1);
+            Vec3 next = waypoint(at, center);
+            villager.getNavigation().moveTo(next.x, next.y, next.z, 1);
         }
+    }
+
+    /** Where to walk now: the next waypoint of a long route, or the target itself. */
+    private Vec3 waypoint(BlockPos at, Vec3 center) {
+        if (route == null && villager.position().distanceToSqr(center) > FAR_SQR) {
+            route = Routes.find((ServerLevel) villager.level(), villager.blockPosition(), at)
+                    .map(ArrayList::new).orElse(null);
+        }
+        while (route != null && !route.isEmpty()
+                && villager.position().distanceToSqr(Vec3.atBottomCenterOf(route.getFirst())) <= PASSED_SQR) {
+            route.removeFirst();
+            walked = 0; // every leg gets its own time
+        }
+        return route == null || route.size() < 2 ? center : Vec3.atBottomCenterOf(route.getFirst());
     }
 
     @Override
