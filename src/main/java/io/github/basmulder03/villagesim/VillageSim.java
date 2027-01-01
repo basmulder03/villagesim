@@ -17,6 +17,7 @@ import io.github.basmulder03.villagesim.wear.Wear;
 import io.github.basmulder03.villagesim.debug.RequestLayer;
 import io.github.basmulder03.villagesim.work.Requests;
 import io.github.basmulder03.villagesim.work.Trade;
+import io.github.basmulder03.villagesim.work.Market;
 import io.github.basmulder03.villagesim.village.Reputation;
 import io.github.basmulder03.villagesim.village.TradeOffer;
 import io.github.basmulder03.villagesim.debug.VillageLayer;
@@ -61,6 +62,7 @@ public final class VillageSim {
         NeoForge.EVENT_BUS.addListener(TradeOffer.DATA::register);
         NeoForge.EVENT_BUS.addListener(Trade::tick);
         NeoForge.EVENT_BUS.addListener(Trade::reset);
+        NeoForge.EVENT_BUS.addListener(Market::reset);
         NeoForge.EVENT_BUS.addListener(Reputation::hurt);
         NeoForge.EVENT_BUS.addListener(Reputation::killed);
         NeoForge.EVENT_BUS.addListener(Reputation::tick);

@@ -1,6 +1,7 @@
 package io.github.basmulder03.villagesim.work;
 
 import io.github.basmulder03.villagesim.building.BuildingType;
+import io.github.basmulder03.villagesim.building.BuildingType;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.village.TradeOffer;
@@ -25,6 +26,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /** The travelling merchant: visits every other day and buys villager-made surplus. Server side. */
 public final class Trade {
     public static final int STAY_TICKS = 2400;
+    /** What a visiting trader pays for a place at the market. */
+    public static final int STALL_FEE = 5;
     private static final int DAY = 24000;
     private static final Map<UUID, Long> VISITED = new HashMap<>();
 
@@ -98,6 +101,11 @@ public final class Trade {
             merchant.setFemale(level.getRandom().nextBoolean());
             merchant.makeMerchant(STAY_TICKS);
             level.addFreshEntity(merchant);
+            if (village.buildings().stream()
+                    .anyMatch(building -> building.valid() && building.type().equals(BuildingType.MARKET.id()))) {
+                VillageStore.save(level.getServer(),
+                        village.withTransaction(STALL_FEE, "stall_fee", "the merchant"));
+            }
             level.players().stream().filter(player -> village.claims(player.blockPosition()))
                     .forEach(player -> player.sendSystemMessage(
                             Component.translatable("message.villagesim.merchant_arrived", village.name())));
@@ -139,7 +147,7 @@ public final class Trade {
                 .min(java.util.Comparator.comparingDouble(pos -> pos.distSqr(center)));
     }
 
-    private static int count(ServerLevel level, List<BlockPos> storage, TradeOffer offer) {
+    static int count(ServerLevel level, List<BlockPos> storage, TradeOffer offer) {
         int count = 0;
         for (BlockPos pos : storage) {
             Container chest = Tasks.chest(level, pos);

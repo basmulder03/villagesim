@@ -63,6 +63,22 @@ public final class Economy {
         return (salary * TAX_PERCENT + 50) / 100;
     }
 
+    /** What a buyer pays at a market stall for goods worth {@code price}: sales tax on top, at least a coin. */
+    public static int salesTax(int price) {
+        return Math.max(1, tax(price));
+    }
+
+    /** Pays the treasury for goods; false when the villager cannot afford them. */
+    public static boolean buyGoods(VillagerEntity villager, int price) {
+        int tax = salesTax(price);
+        if (villager.coins() < price + tax) {
+            return false;
+        }
+        transfer(villager, price, "goods");
+        transfer(villager, tax, "sales_tax");
+        return true;
+    }
+
     /** A meal from storage. Who cannot pay eats for free, or villagers without a job would starve. */
     public static void buyMeal(VillagerEntity villager) {
         int price = Math.min(MEAL_PRICE, villager.coins());
