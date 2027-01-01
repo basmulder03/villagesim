@@ -25,7 +25,8 @@ import io.github.basmulder03.villagesim.villager.VillagerEntity;
     public void setupAnim(VillagerState state) {
         super.setupAnim(state);
         parts.apply(Poses.blended(state.previousAction, state.action, state.ticksInAction, state.ageInTicks,
-                state.walkAnimationPos, state.walkAnimationSpeed), state.yRot, state.xRot, state.female);
+                state.walkAnimationPos, state.walkAnimationSpeed), state.yRot, state.xRot, state.female,
+                Poses.eyesClosed(state.action, state.ageInTicks, state.blinkOffset));
     }
 
     @Override
@@ -49,7 +50,8 @@ final class VillagerModel extends EntityModel<VillagerEntity> implements ArmedMo
         young = false; // children are scaled by the renderer
         parts.apply(Poses.blended(villager.previousAction(), villager.action(),
                 villager.ticksInAction(age - villager.tickCount), age, walkPos, walkSpeed),
-                headYaw, headPitch, villager.isFemale());
+                headYaw, headPitch, villager.isFemale(),
+                Poses.eyesClosed(villager.action(), age, villager.getId()));
     }
 
     @Override

@@ -1,0 +1,259 @@
+{
+  "chances": {
+    "glasses": 0.15,
+    "hat": 0.25
+  },
+  "slots": {
+    "skin": [
+      {
+        "name": "fair_male",
+        "sex": "male"
+      },
+      {
+        "name": "fair_female",
+        "sex": "female"
+      },
+      {
+        "name": "tan_male",
+        "sex": "male"
+      },
+      {
+        "name": "tan_female",
+        "sex": "female"
+      },
+      {
+        "name": "brown_male",
+        "sex": "male"
+      },
+      {
+        "name": "brown_female",
+        "sex": "female"
+      }
+    ],
+    "hair": [
+      {
+        "name": "short_brown",
+        "sex": "male"
+      },
+      {
+        "name": "shaggy_brown",
+        "sex": "male"
+      },
+      {
+        "name": "balding_brown",
+        "sex": "male"
+      },
+      {
+        "name": "long_brown",
+        "sex": "female"
+      },
+      {
+        "name": "bun_brown",
+        "sex": "female"
+      },
+      {
+        "name": "short_black",
+        "sex": "male"
+      },
+      {
+        "name": "shaggy_black",
+        "sex": "male"
+      },
+      {
+        "name": "balding_black",
+        "sex": "male"
+      },
+      {
+        "name": "long_black",
+        "sex": "female"
+      },
+      {
+        "name": "bun_black",
+        "sex": "female"
+      },
+      {
+        "name": "short_blond",
+        "sex": "male"
+      },
+      {
+        "name": "shaggy_blond",
+        "sex": "male"
+      },
+      {
+        "name": "balding_blond",
+        "sex": "male"
+      },
+      {
+        "name": "long_blond",
+        "sex": "female"
+      },
+      {
+        "name": "bun_blond",
+        "sex": "female"
+      },
+      {
+        "name": "short_red",
+        "sex": "male"
+      },
+      {
+        "name": "shaggy_red",
+        "sex": "male"
+      },
+      {
+        "name": "balding_red",
+        "sex": "male"
+      },
+      {
+        "name": "long_red",
+        "sex": "female"
+      },
+      {
+        "name": "bun_red",
+        "sex": "female"
+      },
+      {
+        "name": "short_grey",
+        "sex": "male"
+      },
+      {
+        "name": "shaggy_grey",
+        "sex": "male"
+      },
+      {
+        "name": "balding_grey",
+        "sex": "male"
+      },
+      {
+        "name": "long_grey",
+        "sex": "female"
+      },
+      {
+        "name": "bun_grey",
+        "sex": "female"
+      }
+    ],
+    "legs": [
+      {
+        "name": "trousers_brown"
+      },
+      {
+        "name": "trousers_black"
+      },
+      {
+        "name": "trousers_moss"
+      },
+      {
+        "name": "trousers_blue"
+      },
+      {
+        "name": "skirt_green",
+        "sex": "female"
+      },
+      {
+        "name": "skirt_red",
+        "sex": "female"
+      },
+      {
+        "name": "skirt_blue",
+        "sex": "female"
+      },
+      {
+        "name": "skirt_ochre",
+        "sex": "female"
+      },
+      {
+        "name": "skirt_grey",
+        "sex": "female"
+      }
+    ],
+    "top": [
+      {
+        "name": "tunic_green"
+      },
+      {
+        "name": "vest_green"
+      },
+      {
+        "name": "apron_green"
+      },
+      {
+        "name": "tunic_red"
+      },
+      {
+        "name": "vest_red"
+      },
+      {
+        "name": "apron_red"
+      },
+      {
+        "name": "tunic_blue"
+      },
+      {
+        "name": "vest_blue"
+      },
+      {
+        "name": "apron_blue"
+      },
+      {
+        "name": "tunic_ochre"
+      },
+      {
+        "name": "vest_ochre"
+      },
+      {
+        "name": "apron_ochre"
+      },
+      {
+        "name": "tunic_grey"
+      },
+      {
+        "name": "vest_grey"
+      },
+      {
+        "name": "apron_grey"
+      }
+    ],
+    "hat": [
+      {
+        "name": "cap_green"
+      },
+      {
+        "name": "cap_red"
+      },
+      {
+        "name": "cap_blue"
+      },
+      {
+        "name": "cap_ochre"
+      },
+      {
+        "name": "cap_grey"
+      },
+      {
+        "name": "straw"
+      }
+    ],
+    "shoes": [
+      {
+        "name": "shoes_brown"
+      },
+      {
+        "name": "shoes_black"
+      },
+      {
+        "name": "shoes_tan"
+      }
+    ],
+    "glasses": [
+      {
+        "name": "round"
+      },
+      {
+        "name": "square"
+      },
+      {
+        "name": "monocle"
+      }
+    ]
+  }
+}

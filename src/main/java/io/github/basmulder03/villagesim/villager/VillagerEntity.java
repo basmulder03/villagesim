@@ -1,5 +1,7 @@
 package io.github.basmulder03.villagesim.villager;
 
+import io.github.basmulder03.villagesim.wardrobe.Outfit;
+import io.github.basmulder03.villagesim.wardrobe.Wardrobes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -40,6 +42,10 @@ public final class VillagerEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> CHILD =
             SynchedEntityData.defineId(VillagerEntity.class, EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<String> OUTFIT =
+            SynchedEntityData.defineId(VillagerEntity.class, EntityDataSerializers.STRING);
+
+    private Outfit outfit = Outfit.NONE;
     private int actionTicksLeft;
     private VillagerAction previousAction = VillagerAction.IDLE;
     // No initializer: the data callback can run from the superclass constructor.
@@ -91,6 +97,7 @@ public final class VillagerEntity extends PathfinderMob {
         builder.define(ACTION, VillagerAction.IDLE.ordinal());
         builder.define(FEMALE, false);
         builder.define(CHILD, false);
+        builder.define(OUTFIT, "");
     }
 
     public VillagerAction action() {
@@ -118,6 +125,9 @@ public final class VillagerEntity extends PathfinderMob {
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+        if (OUTFIT.equals(accessor)) {
+            outfit = Outfit.decode(entityData.get(OUTFIT));
+        }
         if (ACTION.equals(accessor)) {
             previousAction = lastSeen == null ? VillagerAction.IDLE : lastSeen;
             lastSeen = action();
@@ -129,9 +139,27 @@ public final class VillagerEntity extends PathfinderMob {
     @Override
     public void aiStep() {
         super.aiStep();
+        // Villagers from eggs, commands or older saves have no clothes yet.
+        if (!level().isClientSide() && entityData.get(OUTFIT).isEmpty() && tickCount % 20 == 1) {
+            dress(Wardrobes.DEFAULT);
+        }
         if (!level().isClientSide() && actionTicksLeft > 0 && --actionTicksLeft == 0) {
             perform(VillagerAction.IDLE, 0);
         }
+    }
+
+    public Outfit outfit() {
+        return outfit;
+    }
+
+    public void setOutfit(Outfit worn) {
+        entityData.set(OUTFIT, worn.encode());
+        outfit = worn;
+    }
+
+    /** Server side: picks new clothes from a theme's wardrobe. */
+    public void dress(String theme) {
+        setOutfit(Wardrobes.get(theme).pick(isFemale(), new java.util.Random(random.nextLong())));
     }
 
     public boolean isFemale() {
@@ -182,6 +210,7 @@ public final class VillagerEntity extends PathfinderMob {
         super.addAdditionalSaveData(output);
         output.putBoolean("female", isFemale());
         output.putBoolean("child", isBaby());
+        output.putString("outfit", outfit.encode());
     }
 
     @Override
@@ -189,6 +218,7 @@ public final class VillagerEntity extends PathfinderMob {
         super.readAdditionalSaveData(input);
         setFemale(input.getBooleanOr("female", false));
         setChild(input.getBooleanOr("child", false));
+        setOutfit(Outfit.decode(input.getStringOr("outfit", "")));
     }
     *///?} else {
     @Override
@@ -196,6 +226,7 @@ public final class VillagerEntity extends PathfinderMob {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("female", isFemale());
         tag.putBoolean("child", isBaby());
+        tag.putString("outfit", outfit.encode());
     }
 
     @Override
@@ -203,6 +234,7 @@ public final class VillagerEntity extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         setFemale(tag.getBoolean("female"));
         setChild(tag.getBoolean("child"));
+        setOutfit(Outfit.decode(tag.getString("outfit")));
     }
     //?}
 }

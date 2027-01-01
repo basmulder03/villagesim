@@ -2,6 +2,7 @@
 /*package io.github.basmulder03.villagesim.client;
 
 import io.github.basmulder03.villagesim.villager.VillagerAction;
+import io.github.basmulder03.villagesim.wardrobe.Outfit;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 
 final class VillagerState extends ArmedEntityRenderState {
@@ -10,5 +11,7 @@ final class VillagerState extends ArmedEntityRenderState {
     float ticksInAction;
     boolean female;
     boolean child;
+    int blinkOffset;
+    Outfit outfit = Outfit.NONE;
 }
 *///?}

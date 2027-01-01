@@ -1,4 +1,4 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, signal, subprocess, sys, time
@@ -16,9 +16,14 @@ def village_scene(run):
     run("execute as Dev run villagesim debug village")
 
 
+def clear_villagers(run):
+    run("kill @e[type=villagesim:villager]")
+    time.sleep(2)  # dying villagers stay for a second and would take the next commands
+
+
 def villagers_scene(run):
     """One villager per action in a row, men and women alternating, plus a child."""
-    run("kill @e[type=villagesim:villager]")
+    clear_villagers(run)
     actions = ["idle", "work", "carry", "eat", "talk", "fight", "mourn", "sleep"]
     tools = {"work": "iron_hoe", "carry": "oak_log", "eat": "bread", "fight": "iron_sword"}
     for index, action in enumerate(actions):
@@ -31,7 +36,17 @@ def villagers_scene(run):
     run("tp Dev 8 141 0.5 facing 7.5 140.8 8")
 
 
-SCENES = {"village": village_scene, "villagers": villagers_scene}
+def sleep_scene(run):
+    """A sleeping and an awake villager seen from close by: closed eyes against open ones, with glasses."""
+    clear_villagers(run)
+    outfit = "skin=fair_male;hair=short_brown;top=vest_blue;legs=trousers_brown;shoes=shoes_black"
+    run(f"summon villagesim:villager 8 140 8 {{NoAI:1b,Rotation:[180f,0f],outfit:\"{outfit}\",Tags:[\"sleeper\"]}}")
+    run(f"summon villagesim:villager 11 140 9 {{NoAI:1b,Rotation:[180f,0f],outfit:\"{outfit};glasses=round\"}}")
+    run("execute positioned 8 140 8 run villagesim action sleep")
+    run("tp Dev 8 141.2 8 0 90")  # straight down
+
+
+SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene}
 
 
 def locked():
