@@ -1,4 +1,4 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories|work|guard|lunch|merchant|maze]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories|work|guard|lunch|merchant|maze|paths]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, shutil, signal, subprocess, sys, time
@@ -291,7 +291,47 @@ def maze_scene(run):
     return watch
 
 
-SCENES = {"maze": maze_scene, "merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
+def paths_scene(run):
+    """A courier's errands, run at five times the speed, wear paths from the storage door."""
+    clear_villagers(run)
+    run("kill @e[type=item]")
+    run("fill -6 139 -6 22 139 22 minecraft:grass_block")
+    run("execute positioned 8 140 8 run villagesim village create Oakford")
+    run("fill 5 140 13 11 144 19 minecraft:oak_planks hollow")
+    run("fill 5 145 13 11 145 19 minecraft:dark_oak_slab")
+    run("setblock 8 141 13 minecraft:oak_door[half=lower,facing=south]")
+    run("setblock 8 142 13 minecraft:oak_door[half=upper,facing=south]")
+    run("fill 6 140 12 10 140 12 minecraft:smooth_stone_slab")
+    run("setblock 6 141 15 minecraft:torch")
+    for x in (6, 7, 9, 10):
+        run(f"setblock {x} 141 18 minecraft:chest[facing=north]")
+    run("setblock 9 142 12 villagesim:storage_token[facing=north,valid=false]")
+    print(run("execute positioned 9 142 12 run villagesim building check"))
+    for x, z, flower in ((-2, 6, "poppy"), (18, 8, "dandelion"), (3, -2, "cornflower"), (15, -1, "oxeye_daisy"),
+                         (1, 14, "poppy"), (16, 15, "dandelion")):
+        run(f"setblock {x} 140 {z} minecraft:{flower}")
+    run("tp Dev 8 156 -4 facing 8 140 8")
+
+    def watch():
+        run("summon villagesim:villager 8 140 10 {job:\"courier\"}")
+        run("tick rate 100")
+        for errand in range(50):
+            x, z = ((-1, 1), (17, 3), (8, -3))[errand % 3]
+            run(f"summon minecraft:item {x} 140 {z} {{Age:700,Item:{{id:\"minecraft:apple\",count:1}}}}")
+            time.sleep(2)
+            run("time set 1000")
+        run("tick rate 20")
+        run("villagesim wear")
+        time.sleep(3)
+        shot(out.replace(".png", "_1.png"))
+        run("execute as Dev run villagesim debug wear")
+        time.sleep(2)
+        shot(out.replace(".png", "_2.png"))
+        return ""
+    return watch
+
+
+SCENES = {"paths": paths_scene, "maze": maze_scene, "merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
 
 
 def shot(path):
@@ -347,7 +387,7 @@ with devserver.running(version, "view-check") as run:
         before_shot = SCENES[scene](run)
         subprocess.run(["wmctrl", "-i", "-r", mine, "-b", "add,maximized_vert,maximized_horz"])
         subprocess.run(["wmctrl", "-i", "-a", mine])
-        time.sleep(15 if scene not in ("work", "guard", "lunch", "merchant", "maze") else 1)
+        time.sleep(15 if scene not in ("work", "guard", "lunch", "merchant", "maze", "paths") else 1)
         if before_shot:  # something short-lived: start it just before the picture
             print(before_shot().strip())
             time.sleep(2.5)

@@ -11,6 +11,7 @@ import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Economy;
 import io.github.basmulder03.villagesim.village.Housing;
 import io.github.basmulder03.villagesim.work.Trade;
+import io.github.basmulder03.villagesim.wear.Wear;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -283,6 +284,34 @@ final class WorkTests {
         check(Routes.find(level, from, to).orElseThrow().isEmpty(), "the route goes through a wall");
         BlockPos.betweenClosed(from.offset(-1, -1, -3), from.offset(40, 2, 3))
                 .forEach(pos -> level.removeBlock(pos, false));
+        helper.succeed();
+    }
+
+    /** Traffic wears grass in a claim into a path; a block the player changed is left alone. */
+    static void wear(GameTestHelper helper) {
+        Scene scene = scene(helper, 100, JobType.COURIER);
+        ServerLevel level = scene.level();
+        BlockPos busy = scene.floor().offset(2, 0, 2);
+        BlockPos paved = busy.east();
+        level.setBlockAndUpdate(busy, Blocks.GRASS_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(paved, Blocks.GRASS_BLOCK.defaultBlockState());
+        VillagerEntity walker = scene.worker();
+        walker.setOnGround(true);
+        for (int i = 0; i < 60; i++) {
+            for (BlockPos pos : List.of(busy, paved)) {
+                walker.setPos(Vec3.atBottomCenterOf(pos.above()));
+                Wear.step(walker);
+            }
+        }
+        level.setBlockAndUpdate(paved, Blocks.STONE.defaultBlockState());
+        Wear.update(level);
+        check(level.getBlockState(busy).is(Blocks.DIRT_PATH) && Wear.stage(level, busy) == 2, "no path was worn");
+        check(level.getBlockState(paved).is(Blocks.STONE), "a changed block was overwritten");
+        for (int day = 0; day < 6; day++) {
+            Wear.update(level);
+        }
+        check(level.getBlockState(busy).is(Blocks.GRASS_BLOCK), "the unused path did not grow back");
+        scene.end();
         helper.succeed();
     }
 
