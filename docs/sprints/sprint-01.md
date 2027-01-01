@@ -9,10 +9,10 @@ Status: in progress (plan approved 2027-01-01).
 | 0 | Preparation: docs export, agents, skills, memory, this file | Done |
 | 0.1 | Plan approved by owner | Done |
 | **1.1** | **One codebase builds 1.21.1 and 26.3 jars** | In progress |
-| 1.1a | Verify Stonecutter settings, per-version properties, build tasks | In progress |
-| 1.1b | Gradle, NeoForge and Stonecutter setup; 1.21.1 builds | To do |
-| 1.1c | Version-specific source handling and run configurations | To do |
-| 1.1d | Port to 26.3; write commands into verify-versions skill | To do |
+| 1.1a | Verify Stonecutter settings, per-version properties, build tasks | Done |
+| 1.1b | Gradle, NeoForge and Stonecutter setup; 1.21.1 builds | Done |
+| 1.1c | Version-specific source handling and run configurations | In progress |
+| 1.1d | Port to 26.3; write commands into verify-versions skill | Done |
 | **1.2** | **Every pull request is checked automatically** | To do (needs a remote) |
 | 1.2a | CI build matrix | To do |
 | 1.2b | Unit tests | To do |
@@ -43,12 +43,12 @@ root (mod class), `village` (domain, plain Java where possible), `village.data` 
 **CI.** GitHub Actions matrix over both versions.
 
 ## Main risks
-1. Stonecutter usage is not yet verified from its docs.
+1. Resolved: Stonecutter verified from its source and a two-version build.
 2. NeoForge docs stop at 26.1; 26.3 APIs must be checked against decompiled sources.
 3. GameTest registration differs completely between the versions, so tests need two thin registration layers over shared test bodies.
 4. A dynamic per-village `SavedDataType` on 26.3 is unproven; fallback is one file with per-village entries.
 5. No git remote, so CI cannot run yet.
-6. ModDevGradle docs do not state 26.3 support (the earlier attempt did build with it).
+6. Resolved: ModDevGradle 2.0.152 builds 26.3.
 
 ## Decisions
 - 2027-01-01 (owner): no external dependencies in the mod; write our own where needed. JUnit is test-only.
@@ -62,4 +62,5 @@ root (mod class), `village` (domain, plain Java where possible), `village.data` 
 1. May a GitHub repository be created for CI, private or public? Pushing is needed for 1.2 to be Done.
 
 ## Sources
+- https://codeberg.org/stonecutter/stonecutter (README and test projects, commit 5908883)
 See `docs/memory/toolchain.md` and `docs/memory/neoforge-differences.md`.

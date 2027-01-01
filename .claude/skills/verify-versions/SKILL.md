@@ -3,4 +3,8 @@ name: verify-versions
 description: Use before marking a task or story Done: build and test both Minecraft versions.
 ---
 
-The commands are not known until story 1.1 creates the build. Story 1.1 must replace this text with the exact commands (build, unit tests, GameTest server, for 1.21.1 and 26.3).
+1. `./gradlew build` builds and unit-tests both versions (`versions/<v>/build/libs/`).
+2. `./gradlew :1.21.1:runGameTestServer :26.3:runGameTestServer` runs the GameTests.
+3. Dedicated server: `timeout 300 ./gradlew :<v>:runServer`, then check `run/<v>/server/logs/latest.log` for `Done (`. Dev runs skip the EULA, so the server keeps running: stop it by PID.
+
+Gradle itself runs on Java 25 (`gradle/gradle-daemon-jvm.properties`).
