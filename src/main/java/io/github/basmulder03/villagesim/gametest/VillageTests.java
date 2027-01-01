@@ -8,6 +8,7 @@ import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
+import io.github.basmulder03.villagesim.wardrobe.Slot;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -82,7 +83,7 @@ final class VillageTests {
         *///?} else {
         Villager vanilla = new Villager(EntityType.VILLAGER, level);
         //?}
-        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 0));
         vanilla.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         vanilla.setCustomName(Component.literal("Bob"));
         vanilla.setNoGravity(true);
@@ -98,7 +99,7 @@ final class VillageTests {
 
     static void actionsEndAndSync(GameTestHelper helper) {
         VillagerEntity villager = new VillagerEntity(ModEntities.VILLAGER.get(), helper.getLevel());
-        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 0));
         villager.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         villager.setNoGravity(true);
         helper.getLevel().addFreshEntity(villager);
@@ -106,6 +107,7 @@ final class VillageTests {
         check(villager.action() == VillagerAction.EAT, "action did not start");
         helper.succeedWhen(() -> {
             expect(helper, villager.action() == VillagerAction.IDLE, "action did not end");
+            expect(helper, villager.outfit().pieces().containsKey(Slot.TOP), "villager was not dressed");
             villager.discard();
         });
     }

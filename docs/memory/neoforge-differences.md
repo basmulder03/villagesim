@@ -15,3 +15,5 @@ Checked 2027-01-01. The "latest" docs describe 26.1, not 26.3.
 - Saved data must tell "missing" from "unreadable" before writing an aggregate file (index), or a damaged file gets overwritten.
 - Unit tests cannot load `net.minecraft.world.level.Level` (needs the mod loader); build the ResourceKey instead.
 - Entities: 26.3 uses ValueInput/ValueOutput, EntitySpawnReason, EntityTypes, npc.villager.Villager, render states; config type SERVER is SYNCED. Animation stays shared (animation/Poses), models and renderers are per-version shells (client/).
+- Wardrobe (owner request 2027-01-01): clothes are separate texture layers (tools/gen_textures.py) listed per theme in data/villagesim/wardrobe/<theme>.json; job themes are new files. Villagers keep their picks.
+- GameTests: keep test entities inside the structure, or they may land in a chunk that does not tick (flaky).

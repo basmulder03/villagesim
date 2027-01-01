@@ -3,6 +3,7 @@ package io.github.basmulder03.villagesim.client;
 import io.github.basmulder03.villagesim.animation.Pose;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -19,6 +20,7 @@ final class VillagerParts {
     private final ModelPart upper;
     private final ModelPart head;
     private final ModelPart hair;
+    private final ModelPart eyelids;
     private final ModelPart rightArm;
     private final ModelPart leftArm;
     private final ModelPart rightLeg;
@@ -28,6 +30,7 @@ final class VillagerParts {
         upper = root.getChild("upper");
         head = upper.getChild("head");
         hair = head.getChild("hair");
+        eyelids = head.getChild("eyelids");
         rightArm = upper.getChild("right_arm");
         leftArm = upper.getChild("left_arm");
         rightLeg = root.getChild("right_leg");
@@ -46,6 +49,19 @@ final class VillagerParts {
                 PartPose.ZERO);
         head.addOrReplaceChild("hair", CubeListBuilder.create().texOffs(0, 40).addBox(-4, -7, 4, 8, 11, 1),
                 PartPose.ZERO);
+        // Flat pieces just in front of the face: lids over the eyes, then glasses drawn by their layer.
+        head.addOrReplaceChild("eyelids", CubeListBuilder.create()
+                .texOffs(58, 56).addBox(-3, -6, -4.02F, 2, 1, 0)
+                .texOffs(58, 56).addBox(1, -6, -4.02F, 2, 1, 0), PartPose.ZERO);
+        head.addOrReplaceChild("face", CubeListBuilder.create().texOffs(40, 56).addBox(-4, -10, -4.05F, 8, 10, 0),
+                PartPose.ZERO);
+        head.addOrReplaceChild("hat",
+                CubeListBuilder.create().texOffs(0, 56).addBox(-4, -10, -4, 8, 10, 8, new CubeDeformation(0.4F)),
+                PartPose.ZERO);
+        head.addOrReplaceChild("brim", CubeListBuilder.create().texOffs(0, 76).addBox(-5, -8.5F, -5, 10, 1, 10),
+                PartPose.ZERO);
+        root.addOrReplaceChild("skirt", CubeListBuilder.create().texOffs(24, 40).addBox(-4.5F, 0, -3.5F, 9, 8, 7),
+                PartPose.offset(0, HIPS, 0));
         upper.addOrReplaceChild("right_arm", CubeListBuilder.create().texOffs(44, 20).addBox(-3, -2, -2, 4, 12, 4),
                 PartPose.offset(-5, 2 - HIPS, 0));
         upper.addOrReplaceChild("left_arm",
@@ -56,11 +72,11 @@ final class VillagerParts {
         root.addOrReplaceChild("left_leg",
                 CubeListBuilder.create().texOffs(0, 20).mirror().addBox(-2, 0, -2, 4, 12, 4),
                 PartPose.offset(2, HIPS, 0));
-        return LayerDefinition.create(mesh, 64, 64);
+        return LayerDefinition.create(mesh, 64, 96);
     }
 
     /** @param headYaw and {@code headPitch} in degrees: where the entity looks, added to the animation. */
-    void apply(Pose pose, float headYaw, float headPitch, boolean female) {
+    void apply(Pose pose, float headYaw, float headPitch, boolean female, boolean eyesClosed) {
         rotate(upper, pose.body());
         upper.y = HIPS + pose.drop();
         rotate(head, pose.head());
@@ -71,6 +87,7 @@ final class VillagerParts {
         rotate(rightLeg, pose.rightLeg());
         rotate(leftLeg, pose.leftLeg());
         hair.visible = female;
+        eyelids.visible = eyesClosed;
     }
 
     void translateToHand(HumanoidArm arm, PoseStack poseStack) {

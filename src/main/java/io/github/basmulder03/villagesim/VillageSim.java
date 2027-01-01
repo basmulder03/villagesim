@@ -8,6 +8,7 @@ import io.github.basmulder03.villagesim.debug.VillagerLayer;
 import io.github.basmulder03.villagesim.gametest.GameTests;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.villager.VillagerConversion;
+import io.github.basmulder03.villagesim.wardrobe.Wardrobes;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -29,6 +30,7 @@ public final class VillageSim {
         NeoForge.EVENT_BUS.addListener(VillagerConversion::onJoin);
         NeoForge.EVENT_BUS.addListener(VillagerConversion::onTick);
         NeoForge.EVENT_BUS.addListener(VillagerConversion::onStopped);
+        NeoForge.EVENT_BUS.addListener(Wardrobes::register);
         DebugLayers.register("villagers", VillagerLayer::shapes);
         GameTests.register(modBus);
         NeoForge.EVENT_BUS.addListener(VillageSimCommand::register);

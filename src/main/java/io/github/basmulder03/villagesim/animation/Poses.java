@@ -14,6 +14,11 @@ public final class Poses {
     private Poses() {
     }
 
+    /** Closed while asleep; otherwise a short blink now and then, at a different moment for each villager. */
+    public static boolean eyesClosed(VillagerAction action, float age, int offset) {
+        return action == VillagerAction.SLEEP || Math.floorMod((int) age + offset * 37, 90) < 3;
+    }
+
     /**
      * @param age       ticks, including the partial tick
      * @param walkPos   distance walked, as vanilla's limb swing

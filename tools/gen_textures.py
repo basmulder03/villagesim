@@ -1,10 +1,26 @@
-"""Draws the mod's textures (original art, deterministic). Usage: python3 tools/gen_textures.py  (needs Pillow)
+"""Draws the villager's skin and clothing pieces and lists them in the default wardrobe (original art, deterministic).
 
-The box layout matches client/VillagerParts."""
-import pathlib, random
+Usage: python3 tools/gen_textures.py  (needs Pillow). The box layout matches client/VillagerParts."""
+import json, pathlib, random, shutil, zlib
 from PIL import Image
 
-OUT = pathlib.Path("src/main/resources/assets/villagesim/textures")
+OUT = pathlib.Path("src/main/resources/assets/villagesim/textures/entity/villager")
+WARDROBE = pathlib.Path("src/main/resources/data/villagesim/wardrobe/default.json")
+
+HEAD, NOSE, BODY, LEG, ARM = (0, 0, 8, 10, 8), (32, 0, 2, 4, 2), (16, 20, 8, 12, 6), (0, 20, 4, 12, 4), \
+    (44, 20, 4, 12, 4)
+BACK_HAIR, SKIRT, HAT, BRIM = (0, 40, 8, 11, 1), (24, 40, 9, 8, 7), (0, 56, 8, 10, 8), (0, 76, 10, 1, 10)
+FACE, LID = (40, 56), (58, 56)  # flat pieces: the front face starts at the texture offset
+SIDES = ("front", "back", "left", "right")
+
+SKINS = {"fair": (212, 170, 136), "tan": (186, 138, 102), "brown": (140, 98, 70)}
+HAIR = {"brown": (92, 60, 38), "black": (40, 32, 30), "blond": (196, 160, 90), "red": (150, 72, 38),
+        "grey": (150, 146, 140)}
+CLOTH = {"green": (92, 110, 62), "red": (138, 58, 66), "blue": (66, 88, 128), "ochre": (168, 126, 58),
+         "grey": (104, 104, 108)}
+DARK = {"brown": (90, 70, 50), "black": (48, 44, 46), "moss": (70, 80, 54), "blue": (52, 62, 92)}
+LEATHER = {"brown": (82, 56, 36), "black": (40, 34, 30), "tan": (136, 100, 64)}
+TRIM, BELT = (222, 204, 170), (98, 68, 40)
 
 
 def faces(u, v, w, h, d):
@@ -14,8 +30,8 @@ def faces(u, v, w, h, d):
 
 class Sheet:
     def __init__(self, seed):
-        self.image = Image.new("RGBA", (64, 64))
-        self.random = random.Random(seed)
+        self.image = Image.new("RGBA", (64, 96))
+        self.random = random.Random(zlib.crc32(seed.encode()))
 
     def rect(self, x, y, w, h, colour, grain=6):
         for i in range(x, x + w):
@@ -28,66 +44,178 @@ class Sheet:
             if names is None or name in names:
                 self.rect(*area, colour)
 
-    def face(self, box, name, dx, dy, w, h, colour, grain=0):
+    def face(self, box, name, dx, dy, w, h, colour, grain=4):
         x, y, _, _ = faces(*box)[name]
         self.rect(x + dx, y + dy, w, h, colour, grain)
 
+    def band(self, box, top, height, colour, names=SIDES):
+        """A horizontal stripe round a box."""
+        for name in names:
+            self.face(box, name, 0, top, faces(*box)[name][2], height, colour)
 
-def villager(female):
-    sheet = Sheet(2 if female else 1)
-    skin, hair = (197, 152, 116), (130, 72, 40) if female else (72, 50, 34)
-    shirt, trim = ((138, 58, 66), (226, 207, 170)) if female else ((92, 110, 62), (196, 160, 96))
-    trousers, boots, belt = (90, 74, 62) if not female else (116, 50, 60), (52, 38, 28), (98, 68, 40)
-    head, nose, body, leg, arm = (0, 0, 8, 10, 8), (32, 0, 2, 4, 2), (16, 20, 8, 12, 6), (0, 20, 4, 12, 4), \
-        (44, 20, 4, 12, 4)
 
-    sheet.box(head, skin)
-    sheet.box(nose, (180, 132, 100))
-    sheet.box(head, hair, names={"top", "back"})
-    for side in ("left", "right"):
-        sheet.face(head, side, 0, 0, 8, 7 if female else 4, hair, 6)
-    sheet.face(head, "front", 0, 0, 8, 2, hair, 6)
-    if female:
-        sheet.face(head, "front", 0, 2, 1, 5, hair, 6)
-        sheet.face(head, "front", 7, 2, 1, 5, hair, 6)
+def skin(tone, female, sheet):
+    base = SKINS[tone]
+    darker = tuple(int(c * 0.82) for c in base)
+    for part in (HEAD, BODY, LEG, ARM):
+        sheet.box(part, base)
+    sheet.box(NOSE, darker)
     for x in (1, 5):
-        sheet.face(head, "front", x, 3, 2, 1, (60, 42, 30))
-        sheet.face(head, "front", x, 4, 1, 1, (245, 245, 240))
-        sheet.face(head, "front", x + 1, 4, 1, 1, (74, 104, 62) if female else (60, 80, 120))
-    sheet.face(head, "front", 2, 8, 4, 1, (150, 88, 76))
-    if not female:
-        sheet.face(head, "front", 0, 7, 1, 3, hair, 6)
-        sheet.face(head, "front", 7, 7, 1, 3, hair, 6)
-        sheet.face(head, "front", 1, 9, 6, 1, hair, 6)
-
-    sheet.box(body, shirt)
-    for name in ("front", "back", "left", "right"):
-        width = faces(*body)[name][2]
-        sheet.face(body, name, 0, 8, width, 1, belt, 4)
-        sheet.face(body, name, 0, 11, width, 1, trim, 4)
-    sheet.face(body, "front", 3, 0, 2, 3, trim, 3)
-    sheet.face(body, "front", 3, 8, 2, 1, (214, 186, 90))
+        sheet.face(HEAD, "front", x, 3, 2, 1, (70, 48, 34), 0)
+        sheet.face(HEAD, "front", x, 4, 1, 1, (245, 245, 240), 0)
+        sheet.face(HEAD, "front", x + 1, 4, 1, 1, (74, 104, 62) if female else (60, 80, 120), 0)
     if female:
-        sheet.face(body, "front", 1, 4, 6, 7, trim, 5)  # apron
+        sheet.face(HEAD, "front", 0, 4, 1, 1, (60, 40, 30), 0)
+        sheet.face(HEAD, "front", 7, 4, 1, 1, (60, 40, 30), 0)
+    sheet.face(HEAD, "front", 2, 8, 4, 1, (168, 92, 84) if female else (140, 90, 76), 0)
+    sheet.rect(*LID, 2, 1, darker, 0)  # closed eyelids
 
-    sheet.box(leg, trousers)
-    for name in ("front", "back", "left", "right"):
-        sheet.face(leg, name, 0, 9, 4, 3, boots, 4)
-    sheet.box(leg, boots, names={"bottom"})
 
-    sheet.box(arm, shirt)
-    for name in ("front", "back", "left", "right"):
-        sheet.face(arm, name, 0, 7, 4, 1, trim, 4)
-        sheet.face(arm, name, 0, 8, 4, 4, skin, 4)
-    sheet.box(arm, skin, names={"bottom"})
+def hair(style, colour, sheet):
+    c = HAIR[colour]
+    if style == "balding":
+        sheet.band(HEAD, 3, 3, c, ("back", "left", "right"))
+        return
+    sheet.box(HEAD, c, names={"top"})
+    length = {"short": 4, "shaggy": 7, "long": 8, "bun": 6}[style]
+    sheet.band(HEAD, 0, length, c, ("back", "left", "right"))
+    sheet.face(HEAD, "front", 0, 0, 8, 2, c)
+    if style == "shaggy":
+        sheet.face(HEAD, "front", 1, 2, 2, 1, c)
+        sheet.face(HEAD, "front", 6, 2, 1, 1, c)
+    if style == "long":
+        sheet.face(HEAD, "front", 0, 2, 1, 5, c)
+        sheet.face(HEAD, "front", 7, 2, 1, 5, c)
+        sheet.box(BACK_HAIR, c)
+    if style == "bun":
+        x, y, _, _ = faces(*BACK_HAIR)["back"]
+        sheet.rect(x + 2, y + 1, 4, 4, c)
+        x, y, _, _ = faces(*BACK_HAIR)["front"]
+        sheet.rect(x + 2, y + 1, 4, 4, c)
 
-    sheet.box((0, 40, 8, 11, 1), hair)  # long hair, shown on women only
-    return sheet.image
+
+def trousers(colour, sheet):
+    c = DARK[colour]
+    sheet.box(LEG, c, names=set(SIDES) | {"top"})
+    sheet.band(BODY, 9, 3, c)
+    sheet.band(BODY, 8, 1, BELT)
+
+
+def skirt(colour, sheet):
+    c = CLOTH[colour]
+    sheet.box(SKIRT, c, names=set(SIDES) | {"top"})
+    sheet.band(SKIRT, 7, 1, TRIM)
+    sheet.band(LEG, 0, 12, tuple(int(v * 0.6) for v in c))
+    sheet.band(BODY, 9, 3, c)
+
+
+def shoes(colour, sheet):
+    sheet.band(LEG, 9, 3, LEATHER[colour])
+    sheet.box(LEG, LEATHER[colour], names={"bottom"})
+
+
+def sleeves(c, sheet, length=7):
+    sheet.box(ARM, c, names={"top"})
+    sheet.band(ARM, 0, length, c)
+
+
+def tunic(colour, sheet):
+    c = CLOTH[colour]
+    sheet.band(BODY, 0, 10, c)
+    sheet.box(BODY, c, names={"top"})
+    sheet.band(BODY, 8, 1, BELT)
+    sheet.face(BODY, "front", 3, 0, 2, 3, TRIM)
+    sheet.face(BODY, "front", 3, 8, 2, 1, (214, 186, 90))
+    sleeves(c, sheet)
+    sheet.band(ARM, 6, 1, TRIM)
+
+
+def vest(colour, sheet):
+    c = CLOTH[colour]
+    sheet.band(BODY, 0, 9, TRIM)
+    sheet.box(BODY, c, names={"top"})
+    sheet.band(BODY, 0, 9, c, ("back", "left", "right"))
+    sheet.face(BODY, "front", 0, 0, 3, 9, c)
+    sheet.face(BODY, "front", 5, 0, 3, 9, c)
+    sleeves(TRIM, sheet)
+
+
+def apron(colour, sheet):
+    c = CLOTH[colour]
+    sheet.band(BODY, 0, 10, c)
+    sheet.box(BODY, c, names={"top"})
+    sheet.face(BODY, "front", 1, 3, 6, 9, TRIM)
+    sheet.face(BODY, "front", 1, 0, 1, 3, TRIM)
+    sheet.face(BODY, "front", 6, 0, 1, 3, TRIM)
+    sleeves(c, sheet, 5)
+
+
+def glasses(style, sheet):
+    u, v = FACE
+    frame = {"round": (52, 40, 30), "square": (36, 36, 40), "monocle": (196, 164, 72)}[style]
+    for x in (1, 5) if style != "monocle" else (5,):
+        if style == "round":
+            pixels = [(0, 3), (1, 3), (-1, 4), (2, 4), (0, 5), (1, 5)]
+        else:
+            pixels = [(i, 3) for i in range(-1, 3)] + [(i, 5) for i in range(-1, 3)] + [(-1, 4), (2, 4)]
+        for dx, dy in pixels:
+            if 0 <= x + dx < 8:
+                sheet.rect(u + x + dx, v + dy, 1, 1, frame, 0)
+    if style == "monocle":
+        for dy in (6, 7, 8):
+            sheet.rect(u + 7, v + dy, 1, 1, frame, 0)
+    else:
+        sheet.rect(u + 3, v + 4, 2, 1, frame, 0)
+
+
+def straw_hat(_, sheet):
+    straw = (208, 176, 98)
+    sheet.box(HAT, straw, names={"top"})
+    sheet.band(HAT, 0, 2, straw)
+    sheet.band(HAT, 1, 1, (140, 60, 50))
+    sheet.box(BRIM, straw)
+
+
+def cap(colour, sheet):
+    c = CLOTH[colour]
+    sheet.box(HAT, c, names={"top"})
+    sheet.band(HAT, 0, 2, c)
+    sheet.face(HAT, "front", 0, 2, 8, 1, tuple(int(v * 0.6) for v in c))
+
+
+def pieces():
+    """(slot, name, sex or None, painter, argument)"""
+    for tone in SKINS:
+        for female in (False, True):
+            sex = "female" if female else "male"
+            yield "skin", f"{tone}_{sex}", sex, lambda s, t=tone, f=female: skin(t, f, s)
+    for colour in HAIR:
+        for style, sex in (("short", "male"), ("shaggy", "male"), ("balding", "male"), ("long", "female"),
+                           ("bun", "female")):
+            yield "hair", f"{style}_{colour}", sex, lambda s, st=style, c=colour: hair(st, c, s)
+    for colour in DARK:
+        yield "legs", f"trousers_{colour}", None, lambda s, c=colour: trousers(c, s)
+    for colour in CLOTH:
+        yield "legs", f"skirt_{colour}", "female", lambda s, c=colour: skirt(c, s)
+        for painter in (tunic, vest, apron):
+            yield "top", f"{painter.__name__}_{colour}", None, lambda s, p=painter, c=colour: p(c, s)
+        yield "hat", f"cap_{colour}", None, lambda s, c=colour: cap(c, s)
+    for colour in LEATHER:
+        yield "shoes", f"shoes_{colour}", None, lambda s, c=colour: shoes(c, s)
+    for style in ("round", "square", "monocle"):
+        yield "glasses", style, None, lambda s, st=style: glasses(st, s)
+    yield "hat", "straw", None, lambda s: straw_hat(None, s)
 
 
 if __name__ == "__main__":
-    folder = OUT / "entity/villager"
-    folder.mkdir(parents=True, exist_ok=True)
-    villager(False).save(folder / "male.png")
-    villager(True).save(folder / "female.png")
-    print("wrote", folder)
+    shutil.rmtree(OUT, ignore_errors=True)
+    slots = {}
+    for slot, name, sex, paint in pieces():
+        sheet = Sheet(f"{slot}/{name}")
+        paint(sheet)
+        (OUT / slot).mkdir(parents=True, exist_ok=True)
+        sheet.image.save(OUT / slot / f"{name}.png")
+        slots.setdefault(slot, []).append({"name": name} | ({"sex": sex} if sex else {}))
+    WARDROBE.parent.mkdir(parents=True, exist_ok=True)
+    WARDROBE.write_text(json.dumps({"chances": {"glasses": 0.15, "hat": 0.25}, "slots": slots}, indent=2) + "\n")
+    print({slot: len(names) for slot, names in slots.items()})
