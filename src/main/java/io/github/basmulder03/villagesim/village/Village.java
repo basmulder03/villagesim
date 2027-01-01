@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.basmulder03.villagesim.building.Building;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -45,7 +46,8 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
 
     public Village {
         members = Set.copyOf(members);
-        chunks = Set.copyOf(chunks);
+        // Not Set.copyOf: its probing clusters badly on neighbouring chunk keys, and claims() is hot.
+        chunks = Collections.unmodifiableSet(new HashSet<>(chunks));
         buildings = List.copyOf(buildings);
         log = List.copyOf(log);
         keep = Map.copyOf(keep);
