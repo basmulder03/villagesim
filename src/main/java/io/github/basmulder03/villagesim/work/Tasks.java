@@ -107,6 +107,7 @@ public final class Tasks {
                 case LUMBERJACK -> chop(villager, level, here, unreachable);
                 case COURIER -> collect(villager, level, here, unreachable);
                 case COOK -> cook(villager, level, storage);
+                case BUILDER -> Builds.next(villager, level, here, storage, unreachable);
                 case GUARD -> Optional.empty();
             };
         }
@@ -198,7 +199,7 @@ public final class Tasks {
         return level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest ? chest : null;
     }
 
-    private static Optional<Task> deposit(VillagerEntity villager, ServerLevel level, List<BlockPos> storage) {
+    static Optional<Task> deposit(VillagerEntity villager, ServerLevel level, List<BlockPos> storage) {
         SimpleContainer carried = villager.getInventory();
         return nearest(villager, storage.stream().filter(pos -> {
             Container chest = chest(level, pos);

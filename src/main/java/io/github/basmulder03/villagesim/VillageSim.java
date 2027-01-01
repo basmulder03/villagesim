@@ -11,6 +11,8 @@ import io.github.basmulder03.villagesim.debug.DebugLayers;
 import io.github.basmulder03.villagesim.debug.PathLayer;
 import io.github.basmulder03.villagesim.path.Routes;
 import io.github.basmulder03.villagesim.debug.WearLayer;
+import io.github.basmulder03.villagesim.debug.BuildLayer;
+import io.github.basmulder03.villagesim.building.Blueprint;
 import io.github.basmulder03.villagesim.wear.Wear;
 import io.github.basmulder03.villagesim.debug.RequestLayer;
 import io.github.basmulder03.villagesim.work.Requests;
@@ -65,6 +67,8 @@ public final class VillageSim {
         NeoForge.EVENT_BUS.addListener(Wear::playerTick);
         NeoForge.EVENT_BUS.addListener(Wear::reset);
         DebugLayers.register("wear", WearLayer::shapes);
+        NeoForge.EVENT_BUS.addListener(Blueprint.DATA::register);
+        DebugLayers.register("build", BuildLayer::shapes);
         DebugLayers.register("requests", RequestLayer::shapes);
         modBus.addListener(RecognitionPayload::register);
         NeoForge.EVENT_BUS.addListener(Requirements.DATA::register);

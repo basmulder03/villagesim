@@ -12,6 +12,7 @@ import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.VillageService;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.village.TradeOffer;
+import io.github.basmulder03.villagesim.building.Blueprint;
 import io.github.basmulder03.villagesim.wear.Wear;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
@@ -54,6 +55,12 @@ public final class VillageSimCommand {
                                                         TradeOffer.DATA.all().values().stream().map(TradeOffer::item),
                                                         builder))
                                                 .executes(MoneyCommands::keep))))
+                        .then(Commands.literal("build")
+                                .then(Commands.argument("blueprint", StringArgumentType.word())
+                                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                                Blueprint.DATA.all().keySet(), builder))
+                                        .executes(BuildCommands::order)))
+                        .then(Commands.literal("upgrade").executes(BuildCommands::upgrade))
                         .then(Commands.literal("treasury").executes(MoneyCommands::treasury)
                                 .then(Commands.literal("deposit")
                                         .then(Commands.argument("coins", IntegerArgumentType.integer(1))

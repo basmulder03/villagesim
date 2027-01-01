@@ -1,0 +1,44 @@
+{
+ "palette": {
+  "D": "minecraft:oak_door[half=lower,facing=south]",
+  "T": "minecraft:torch",
+  "B": "minecraft:red_bed[part=foot,facing=south]",
+  "P": "minecraft:oak_planks",
+  "L": "minecraft:oak_log",
+  "G": "minecraft:glass",
+  "S": "minecraft:spruce_planks",
+  "C": "minecraft:chest[facing=north]"
+ },
+ "levels": [
+  [
+   [
+    "PPDPP",
+    "PT..P",
+    "P..CP",
+    "PCCCP",
+    "PPPPP"
+   ],
+   [
+    "PP PP",
+    "P...P",
+    "P...P",
+    "P...P",
+    "PPPPP"
+   ],
+   [
+    "PPPPP",
+    "P...P",
+    "P...P",
+    "P...P",
+    "PPPPP"
+   ],
+   [
+    "SSSSS",
+    "SSSSS",
+    "SSSSS",
+    "SSSSS",
+    "SSSSS"
+   ]
+  ]
+ ]
+}

@@ -12,6 +12,9 @@ import io.github.basmulder03.villagesim.village.Economy;
 import io.github.basmulder03.villagesim.village.Housing;
 import io.github.basmulder03.villagesim.work.Trade;
 import io.github.basmulder03.villagesim.wear.Wear;
+import io.github.basmulder03.villagesim.village.Site;
+import io.github.basmulder03.villagesim.work.Builds;
+import java.util.Map;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -313,6 +316,66 @@ final class WorkTests {
         check(level.getBlockState(busy).is(Blocks.GRASS_BLOCK), "the unused path did not grow back");
         scene.end();
         helper.succeed();
+    }
+
+    /** A house goes up from storage, is recognised by its shape, and is upgraded without touching player blocks. */
+    static void builder(GameTestHelper helper) {
+        Scene scene = scene(helper, 110, JobType.BUILDER);
+        ServerLevel level = scene.level();
+        BlockPos.betweenClosed(scene.floor().offset(-4, 0, 3), scene.floor().offset(4, 0, 9))
+                .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+        Site site = new Site("house", 1, scene.floor().offset(0, 1, 3), 0, false);
+        Village village = scene.village().withSites(List.of(site));
+        VillageStore.save(level.getServer(), village);
+        check(scene.task().isEmpty() && !Builds.missing(level, village).isEmpty(), "built out of nothing");
+        stock(scene, Builds.needed(level, site));
+        check(Builds.missing(level, village).isEmpty(), "still missing " + Builds.missing(level, village));
+        runAll(scene, 400);
+        check(Builds.pending(level, site).isEmpty(), "unfinished: " + Builds.pending(level, site));
+        check(VillageStore.find(level.getServer(), village.id()).orElseThrow().sites().getFirst().done(),
+                "the site is not done");
+        BlockPos door = site.origin();
+        check(level.getBlockState(door).is(Blocks.OAK_DOOR) && level.getBlockState(door.above()).is(Blocks.OAK_DOOR),
+                "no door");
+        check(level.getBlockState(door.offset(1, 0, 2)).is(redBed()) && level.getBlockState(door.offset(1, 0, 3))
+                .is(redBed()), "no bed");
+        // Level 2 swaps blocks of level 1, but leaves a block the player changed.
+        BlockPos changed = door.offset(-2, 0, 2);
+        level.setBlockAndUpdate(changed, Blocks.GOLD_BLOCK.defaultBlockState());
+        Site raised = new Site("house", 2, site.origin(), 0, false);
+        VillageStore.save(level.getServer(), VillageStore.find(level.getServer(), village.id()).orElseThrow()
+                .withSites(List.of(raised)));
+        scene.chest().clearContent();
+        stock(scene, Builds.needed(level, raised));
+        runAll(scene, 400);
+        check(Builds.pending(level, raised).isEmpty(), "upgrade unfinished: " + Builds.pending(level, raised));
+        check(level.getBlockState(changed).is(Blocks.GOLD_BLOCK), "a player block was replaced");
+        check(level.getBlockState(door.offset(-2, 0, 0)).is(Blocks.OAK_LOG), "no corner post");
+        BlockPos.betweenClosed(scene.floor().offset(-4, 0, 3), scene.floor().offset(4, 6, 9))
+                .forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        scene.end();
+        helper.succeed();
+    }
+
+    /** Fills the chest with what is needed, in full stacks. */
+    private static void stock(Scene scene, Map<Item, Integer> needed) {
+        int slot = 0;
+        for (var entry : needed.entrySet()) {
+            int most = new ItemStack(entry.getKey()).getMaxStackSize();
+            for (int left = entry.getValue(); left > 0; left -= most) {
+                scene.chest().setItem(slot++, new ItemStack(entry.getKey(), Math.min(left, most)));
+            }
+        }
+    }
+
+    private static void runAll(Scene scene, int limit) {
+        for (int i = 0; i < limit; i++) {
+            Optional<Task> task = scene.task();
+            if (task.isEmpty()) {
+                return;
+            }
+            task.get().finish().run();
+        }
     }
 
     private static Block redBed() {
