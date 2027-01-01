@@ -229,6 +229,17 @@ final class WorkTests {
         first.setPos(Vec3.atBottomCenterOf(scene.floor().above()));
         first.setJob(JobType.FARMER);
         check(Economy.paySalary(first) && first.coins() == 9 - Economy.RENT, "no rent was paid");
+        // An empty treasury: the salary stays owed, and is paid once there is money.
+        Village poor = VillageStore.find(level.getServer(), village.id()).orElseThrow();
+        VillageStore.save(level.getServer(), poor.withTransaction(-poor.treasury(), "withdrawal", "test"));
+        int coins = first.coins();
+        Economy.paySalary(first);
+        check(first.owed() == 10 && first.coins() == Math.max(0, coins - Economy.RENT), "the salary was not owed");
+        VillageStore.save(level.getServer(), VillageStore.find(level.getServer(), village.id()).orElseThrow()
+                .withTransaction(100, "deposit", "test"));
+        coins = first.coins();
+        Economy.settle(first);
+        check(first.owed() == 0 && first.coins() == coins + 9, "the debt was not paid off");
         // The merchant buys only what is above the keep amount.
         village = VillageStore.find(level.getServer(), village.id()).orElseThrow().withKeep("minecraft:wheat", 10);
         VillageStore.save(level.getServer(), village);

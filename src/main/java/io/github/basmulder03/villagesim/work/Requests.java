@@ -25,6 +25,7 @@ public final class Requests {
     private static final int CHECK_TICKS = 600;
     private static final int REMIND_TICKS = 24000;
     private static final Map<UUID, Integer> REMINDED = new HashMap<>();
+    private static final Map<UUID, Integer> WARNED = new HashMap<>();
 
     private Requests() {
     }
@@ -70,6 +71,12 @@ public final class Requests {
                 }
                 ServerPlayer owner = village.owner()
                         .map(id -> event.getServer().getPlayerList().getPlayer(id)).orElse(null);
+                long owed = villagers(level, village).stream().mapToLong(VillagerEntity::owed).sum();
+                if (owner != null && owed > 0
+                        && now - WARNED.getOrDefault(village.id(), -REMIND_TICKS) >= REMIND_TICKS) {
+                    WARNED.put(village.id(), now);
+                    owner.sendSystemMessage(Component.translatable("message.villagesim.arrears", village.name(), owed));
+                }
                 if (owner != null && now - REMINDED.getOrDefault(village.id(), -REMIND_TICKS) >= REMIND_TICKS
                         && !hungry(level, village).isEmpty() && status(level, village) == MealRequest.ASK_PLAYER) {
                     REMINDED.put(village.id(), now);
@@ -81,5 +88,6 @@ public final class Requests {
 
     public static void reset(ServerStoppedEvent event) {
         REMINDED.clear();
+        WARNED.clear();
     }
 }

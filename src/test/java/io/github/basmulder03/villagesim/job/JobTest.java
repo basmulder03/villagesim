@@ -25,11 +25,11 @@ class JobTest {
 
     @Test
     void shiftsCanRunThroughMidnight() {
-        JobDefinition day = new JobDefinition(0, 9000, "a", "b", 1);
+        JobDefinition day = new JobDefinition(0, 9000, "a", "b", 1, false);
         assertTrue(day.worksAt(0));
         assertFalse(day.worksAt(9000));
         assertTrue(day.worksAt(24000 + 100));
-        JobDefinition night = new JobDefinition(20000, 2000, "a", "b", 1);
+        JobDefinition night = new JobDefinition(20000, 2000, "a", "b", 1, false);
         assertTrue(night.worksAt(23000));
         assertTrue(night.worksAt(1000));
         assertFalse(night.worksAt(12000));
