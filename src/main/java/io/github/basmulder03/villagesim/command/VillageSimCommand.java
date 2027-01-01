@@ -42,6 +42,7 @@ public final class VillageSimCommand {
                 .then(Commands.literal("village")
                         // For everyone: about the village you stand in. Changes are checked against your role.
                         .then(Commands.literal("info").executes(VillageMemberCommands::info))
+                        .then(Commands.literal("requests").executes(VillageMemberCommands::requests))
                         .then(Commands.literal("rename")
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(VillageMemberCommands::rename)))

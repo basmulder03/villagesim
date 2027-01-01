@@ -9,6 +9,7 @@ import io.github.basmulder03.villagesim.job.Skill;
 import io.github.basmulder03.villagesim.wardrobe.Outfit;
 import io.github.basmulder03.villagesim.wardrobe.Wardrobes;
 import io.github.basmulder03.villagesim.work.Task;
+import io.github.basmulder03.villagesim.work.Tasks;
 import io.github.basmulder03.villagesim.work.WorkGoal;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -70,6 +71,9 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     // Server side only; clients see the job through the clothes.
     private JobType job;
     private int experience;
+    /** Ticks a villager goes on one meal: half a day. */
+    public static final int HUNGRY_AFTER = 12000;
+    private int sinceMeal;
     private int actionTicksLeft;
     private VillagerAction previousAction = VillagerAction.IDLE;
     // No initializer: the data callback can run from the superclass constructor.
@@ -179,8 +183,29 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
             wearWorkClothes();
         }
         if (!level().isClientSide() && actionTicksLeft > 0 && --actionTicksLeft == 0) {
+            if (action() == VillagerAction.EAT) {
+                setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            }
             perform(VillagerAction.IDLE, 0);
         }
+        if (!level().isClientSide() && sinceMeal < HUNGRY_AFTER) {
+            sinceMeal++;
+        }
+    }
+
+    public boolean isHungry() {
+        return sinceMeal >= HUNGRY_AFTER;
+    }
+
+    public void setSinceMeal(int ticks) {
+        sinceMeal = ticks;
+    }
+
+    /** Server side. Eats one of {@code meal}, showing it in hand; the caller takes it from where it was. */
+    public void eat(ItemStack meal) {
+        sinceMeal = 0;
+        setItemSlot(EquipmentSlot.MAINHAND, meal.copyWithCount(1));
+        perform(VillagerAction.EAT, 60);
     }
 
     public Outfit outfit() {
@@ -280,7 +305,12 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         if (player instanceof ServerPlayer server && hand == InteractionHand.MAIN_HAND) {
             getLookControl().setLookAt(player);
             perform(VillagerAction.TALK, 60);
-            if (held.getItem() instanceof ProfessionTokenItem token) {
+            if (isHungry() && held.is(Tasks.MEALS)) {
+                eat(held);
+                if (!player.getAbilities().instabuild) {
+                    held.shrink(1);
+                }
+            } else if (held.getItem() instanceof ProfessionTokenItem token) {
                 JobService.Result result = JobService.assign(this, token.job(), player.getUUID(),
                         VillageSimCommand.allowed(server.createCommandSourceStack()));
                 if (result.assigned() && !player.getAbilities().instabuild) {
@@ -315,6 +345,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         output.putString("outfit", outfit.encode());
         output.putString("job", job().map(JobType::id).orElse(""));
         output.putInt("job_experience", experience);
+        output.putInt("since_meal", sinceMeal);
         writeInventoryToTag(output);
     }
 
@@ -326,6 +357,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         setOutfit(Outfit.decode(input.getStringOr("outfit", "")));
         readJob(input.getStringOr("job", ""), input.getIntOr("job_experience", 0));
         readInventoryFromTag(input);
+        sinceMeal = input.getIntOr("since_meal", 0);
     }
     *///?} else {
     @Override
@@ -336,6 +368,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         tag.putString("outfit", outfit.encode());
         tag.putString("job", job().map(JobType::id).orElse(""));
         tag.putInt("job_experience", experience);
+        tag.putInt("since_meal", sinceMeal);
         writeInventoryToTag(tag, registryAccess());
     }
 
@@ -347,6 +380,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         setOutfit(Outfit.decode(tag.getString("outfit")));
         readJob(tag.getString("job"), tag.getInt("job_experience"));
         readInventoryFromTag(tag, registryAccess());
+        sinceMeal = tag.getInt("since_meal");
     }
     //?}
 }

@@ -8,6 +8,8 @@ import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
+import io.github.basmulder03.villagesim.work.MealRequest;
+import io.github.basmulder03.villagesim.work.Requests;
 import io.github.basmulder03.villagesim.work.Task;
 import io.github.basmulder03.villagesim.work.Tasks;
 import io.github.basmulder03.villagesim.work.WorkGoal;
@@ -40,7 +42,7 @@ final class WorkTests {
     private record Scene(ServerLevel level, BlockPos floor, ChestBlockEntity chest, VillagerEntity worker,
             Village village) {
         Optional<Task> task() {
-            return Tasks.find(worker, Set.of());
+            return Tasks.find(worker, Set.of(), true);
         }
 
         /** Does whatever there is to do, and returns the names of the tasks. */
@@ -161,6 +163,31 @@ final class WorkTests {
         check(task.name().equals("fight") && zombie.getHealth() < before, "the zombie was not hit");
         zombie.discard();
         check(!task.there().getAsBoolean(), "the fight went on without an enemy");
+        scene.end();
+        helper.succeed();
+    }
+
+    static void meals(GameTestHelper helper) {
+        Scene scene = scene(helper, 70, JobType.COURIER);
+        VillagerEntity guest = new VillagerEntity(ModEntities.VILLAGER.get(), scene.level());
+        BlockPos at = scene.floor().offset(2, 1, 0);
+        guest.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        guest.setNoGravity(true);
+        scene.level().addFreshEntity(guest);
+        guest.setSinceMeal(VillagerEntity.HUNGRY_AFTER);
+        check(Requests.status(scene.level(), scene.village()) == MealRequest.ASK_PLAYER, "nobody to ask");
+        scene.chest().setItem(0, new ItemStack(Items.BREAD, 2));
+        check(Requests.status(scene.level(), scene.village()) == MealRequest.DELIVER, "stored bread unused");
+        List<String> done = scene.work();
+        check(done.equals(List.of("fetch meal", "serve")), "courier did " + done);
+        check(!guest.isHungry() && scene.stored(Items.BREAD) == 1, "the guest was not fed");
+        // With no courier on duty the villager goes itself.
+        scene.worker().discard();
+        guest.setSinceMeal(VillagerEntity.HUNGRY_AFTER);
+        Task own = Tasks.find(guest, Set.of(), false).orElseThrow();
+        own.finish().run();
+        check(!guest.isHungry() && scene.stored(Items.BREAD) == 0, "the villager did not fetch a meal");
+        guest.discard();
         scene.end();
         helper.succeed();
     }

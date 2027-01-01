@@ -59,6 +59,9 @@ public final class GameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> GUARD =
             FUNCTIONS.register("guard_works", () -> WorkTests::guard);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> MEALS =
+            FUNCTIONS.register("meals", () -> WorkTests::meals);
+
     public static void register(IEventBus modBus) {
         FUNCTIONS.register(modBus);
         modBus.addListener(GameTests::registerTests);
@@ -78,6 +81,7 @@ public final class GameTests {
         add(event, environment, COOK);
         add(event, environment, COURIER);
         add(event, environment, GUARD);
+        add(event, environment, MEALS);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment,
@@ -144,6 +148,11 @@ public final class GameTests {
     @GameTest(template = "empty")
     public static void guardWorks(GameTestHelper helper) {
         WorkTests.guard(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void meals(GameTestHelper helper) {
+        WorkTests.meals(helper);
     }
     //?}
 }
