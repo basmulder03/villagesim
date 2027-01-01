@@ -9,7 +9,9 @@ Status: in progress.
 | 4.1b | Sub-requests (cook, farmer) and player fallback: message to the owner, `/villagesim village requests`, debug layer `requests` | Done |
 | **4.2** | **I earn a salary and buy what I need** | Done |
 | 4.2a | Village treasury and transaction log (schema 4), villager and player wallets, daily salary, paid meals, commands | Done |
-| **4.3** | **I can sell surplus and collect money** | To do |
+| **4.3** | **I can sell surplus and collect money** | Done |
+| 4.3a | Travelling merchant, sell prices and keep amounts (data and command, schema 5) | Done |
+| 4.3b | Income tax, homes with one resident per bed, rent | Done |
 | **4.4** | **Unpaid salaries have consequences** | To do |
 
 ## Decisions
@@ -22,6 +24,12 @@ Status: in progress.
 - A salary is paid after a day of loaded time, from the village the villager stands in. An empty treasury pays nothing; debts and strikes are 4.4.
 - Players earn nothing until the merchant (4.3); operators can fill a wallet with `/villagesim wallet add`. Members deposit, only the owner withdraws.
 - Open for the owner: these amounts.
+
+- The merchant comes on the morning of every other day, when the storage holds something to spare, stays two minutes and buys from the chests. Prices are in `data/villagesim/trade`. Operators can call one with `/villagesim merchant`.
+- `/villagesim village keep` lists and changes what the village holds on to.
+- Money is collected with `/villagesim village treasury withdraw` (owner).
+- Income tax is 10% of a salary, rounded; rent is 2 a day from a villager with a home. One resident per bed in a valid home.
+- Open for the owner: prices, keep amounts, tax and rent.
 
 ## Blockers
 None.

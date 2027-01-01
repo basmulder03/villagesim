@@ -12,9 +12,10 @@ import net.minecraft.nbt.NbtOps;
 
 /** The saved form of a village. Add a migration step here whenever the layout changes. */
 public final class VillageFormat {
-    /** Schema 4 added the treasury and its log. Schema 3 added buildings. Schema 2 added ownership and claimed chunks. Version 1 villages get the old starting claim of radius 2. */
+    /** Schema 5 added keep amounts. Schema 4 added the treasury and its log. Schema 3 added buildings. Schema 2 added ownership and claimed chunks. Version 1 villages get the old starting claim of radius 2. */
     public static final Migrations MIGRATIONS = new Migrations(List.of(
-            VillageFormat::addOwnershipAndClaim, VillageFormat::addBuildings, VillageFormat::addTreasury));
+            VillageFormat::addOwnershipAndClaim, VillageFormat::addBuildings, VillageFormat::addTreasury,
+            VillageFormat::addKeepAmounts));
 
     private VillageFormat() {
     }
@@ -35,6 +36,11 @@ public final class VillageFormat {
     private static CompoundTag addTreasury(CompoundTag tag) {
         tag.putLong("treasury", Village.STARTING_TREASURY);
         tag.put("log", new ListTag());
+        return tag;
+    }
+
+    private static CompoundTag addKeepAmounts(CompoundTag tag) {
+        tag.put("keep", new CompoundTag());
         return tag;
     }
 

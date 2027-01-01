@@ -34,7 +34,7 @@ public final class VillagerLayer {
                 player.getBoundingBox().inflate(RANGE))) {
             Vec3 above = villager.position().add(0, villager.getBbHeight() + 0.5, 0);
             shapes.add(DebugShape.label(above, "%s %s%s".formatted(villager.isFemale() ? "F" : "M",
-                    villager.action(), job(level, villager)), TEXT));
+                    villager.action(), villager.isMerchant() ? " | merchant" : job(level, villager)), TEXT));
             villager.task().ifPresent(task ->
                     shapes.add(DebugShape.line(above, Vec3.atCenterOf(task.at().get()), TEXT)));
             var path = villager.getNavigation().getPath();

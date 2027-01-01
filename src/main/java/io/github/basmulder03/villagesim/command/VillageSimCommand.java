@@ -11,6 +11,7 @@ import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.VillageService;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
+import io.github.basmulder03.villagesim.village.TradeOffer;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
 import java.util.Arrays;
@@ -44,6 +45,13 @@ public final class VillageSimCommand {
                         // For everyone: about the village you stand in. Changes are checked against your role.
                         .then(Commands.literal("info").executes(VillageMemberCommands::info))
                         .then(Commands.literal("requests").executes(VillageMemberCommands::requests))
+                        .then(Commands.literal("keep").executes(MoneyCommands::keepList)
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                        .then(Commands.argument("item", StringArgumentType.greedyString())
+                                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                                        TradeOffer.DATA.all().values().stream().map(TradeOffer::item),
+                                                        builder))
+                                                .executes(MoneyCommands::keep))))
                         .then(Commands.literal("treasury").executes(MoneyCommands::treasury)
                                 .then(Commands.literal("deposit")
                                         .then(Commands.argument("coins", IntegerArgumentType.integer(1))
@@ -75,6 +83,9 @@ public final class VillageSimCommand {
                         .then(Commands.literal("add").requires(VillageSimCommand::allowed)
                                 .then(Commands.argument("coins", IntegerArgumentType.integer(1))
                                         .executes(MoneyCommands::add))))
+                // Calls the travelling merchant now, to the village you stand in.
+                .then(Commands.literal("merchant").requires(VillageSimCommand::allowed)
+                        .executes(MoneyCommands::merchant))
                 .then(Commands.literal("action").requires(VillageSimCommand::allowed)
                         .then(Commands.argument("action", StringArgumentType.word())
                                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(

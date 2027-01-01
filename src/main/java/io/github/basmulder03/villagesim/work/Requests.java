@@ -2,6 +2,7 @@ package io.github.basmulder03.villagesim.work;
 
 import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.registry.ModEntities;
+import io.github.basmulder03.villagesim.village.Housing;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
@@ -31,7 +32,7 @@ public final class Requests {
     /** Loaded villagers of the village. */
     static List<? extends VillagerEntity> villagers(ServerLevel level, Village village) {
         return level.getEntities(ModEntities.VILLAGER.get(),
-                villager -> villager.isAlive() && village.claims(villager.blockPosition()));
+                villager -> villager.isAlive() && !villager.isMerchant() && village.claims(villager.blockPosition()));
     }
 
     public static List<? extends VillagerEntity> hungry(ServerLevel level, Village village) {
@@ -64,6 +65,9 @@ public final class Requests {
         }
         for (ServerLevel level : event.getServer().getAllLevels()) {
             for (Village village : VillageStore.all(level)) {
+                if (level.isLoaded(village.center())) {
+                    Housing.assign(level, village, villagers(level, village));
+                }
                 ServerPlayer owner = village.owner()
                         .map(id -> event.getServer().getPlayerList().getPlayer(id)).orElse(null);
                 if (owner != null && now - REMINDED.getOrDefault(village.id(), -REMIND_TICKS) >= REMIND_TICKS

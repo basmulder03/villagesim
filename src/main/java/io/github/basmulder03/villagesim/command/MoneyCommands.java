@@ -1,12 +1,16 @@
 package io.github.basmulder03.villagesim.command;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.basmulder03.villagesim.village.TradeOffer;
 import io.github.basmulder03.villagesim.village.Transaction;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.village.data.WalletStore;
+import io.github.basmulder03.villagesim.work.Trade;
+import java.util.Comparator;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
@@ -81,6 +85,46 @@ final class MoneyCommands {
         VillageStore.save(source.getServer(), village.withTransaction(deposit ? coins : -coins,
                 deposit ? "deposit" : "withdrawal", player.getName().getString()));
         return treasury(context);
+    }
+
+    static int keepList(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        return VillageMemberCommands.here(source).map(village -> {
+            TradeOffer.DATA.all().values().stream().sorted(Comparator.comparing(TradeOffer::item))
+                    .forEach(offer -> source.sendSuccess(() -> Component.translatable("message.villagesim.keep",
+                            offer.item(), Trade.kept(village, offer), offer.per(), offer.price()), false));
+            return 1;
+        }).orElse(0);
+    }
+
+    static int keep(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        int amount = IntegerArgumentType.getInteger(context, "amount");
+        String item = StringArgumentType.getString(context, "item");
+        Optional<Village> found = VillageMemberCommands.here(source);
+        if (found.isEmpty()) {
+            return 0;
+        }
+        Village village = found.get();
+        if (village.role(player.getUUID()) == Village.Role.VISITOR && !VillageSimCommand.allowed(source)) {
+            return fail(source, "message.villagesim.not_your_village", village.name());
+        }
+        Optional<TradeOffer> offer = TradeOffer.DATA.all().values().stream()
+                .filter(candidate -> candidate.item().equals(item)).findFirst();
+        if (offer.isEmpty()) {
+            return fail(source, "message.villagesim.not_traded", item);
+        }
+        VillageStore.save(source.getServer(), village.withKeep(item, amount));
+        source.sendSuccess(() -> Component.translatable("message.villagesim.keep", item, amount,
+                offer.get().per(), offer.get().price()), false);
+        return 1;
+    }
+
+    static int merchant(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        return VillageMemberCommands.here(source)
+                .map(village -> Trade.arrive(source.getLevel(), village).isPresent() ? 1 : 0).orElse(0);
     }
 
     private static int fail(CommandSourceStack source, String key, Object... arguments) {
