@@ -1,6 +1,6 @@
 # Sprint 01: E1 Foundation and pipeline
 
-Status: in progress (plan approved 2027-01-01).
+Status: finished 2027-01-01.
 
 ## Stories and tasks
 
@@ -13,11 +13,11 @@ Status: in progress (plan approved 2027-01-01).
 | 1.1b | Gradle, NeoForge and Stonecutter setup; 1.21.1 builds | Done |
 | 1.1c | Version-specific source handling and run configurations | Done |
 | 1.1d | Port to 26.3; write commands into verify-versions skill | Done |
-| **1.2** | **Every pull request is checked automatically** | Blocked (needs a GitHub remote) |
-| 1.2a | CI build matrix | Blocked |
-| 1.2b | Unit tests | Blocked |
-| 1.2c | GameTest run on both versions | Blocked |
-| 1.2d | Jar artifacts | Blocked |
+| **1.2** | **Every pull request is checked automatically** | Done |
+| 1.2a | CI build matrix | Done |
+| 1.2b | Unit tests | Done |
+| 1.2c | GameTest run on both versions | Done |
+| 1.2d | Jar artifacts | Done |
 | **1.3** | **Village data survives restarts and upgrades** | Done |
 | 1.3a | Per-village saved data | Done |
 | 1.3b | Schema version and migrations, with unit tests | Done |
@@ -47,7 +47,7 @@ root (mod class), `village` (domain, plain Java where possible), `village.data` 
 2. NeoForge docs stop at 26.1; 26.3 APIs must be checked against decompiled sources.
 3. GameTest registration differs completely between the versions, so tests need two thin registration layers over shared test bodies.
 4. Resolved: dynamic per-village `SavedDataType` works on 26.3 (restart check).
-5. No git remote, so CI cannot run yet.
+5. Resolved: public repository https://github.com/basmulder03/villagesim, CI green.
 6. Resolved: ModDevGradle 2.0.152 builds 26.3.
 
 ## Decisions
@@ -63,9 +63,7 @@ root (mod class), `village` (domain, plain Java where possible), `village.data` 
 - 2027-01-01: the two original files in `docs/` stay untouched and uncommitted; the exports are the working copies.
 
 ## Blockers (questions for the owner)
-The workflow `.github/workflows/build.yml` is written and its commands pass on a clean local clone; it has never run on GitHub.
-
-1. May a GitHub repository be created for CI, private or public? Pushing is needed for 1.2 to be Done.
+None.
 
 ## Sources
 - Action versions: GitHub releases API for actions/checkout (v7.0.1), setup-java (v6.3.0), upload-artifact (v7.0.2)
@@ -79,6 +77,6 @@ See `docs/memory/toolchain.md` and `docs/memory/neoforge-differences.md`.
 
 **Run:** `./gradlew :<version>:runClient` or `runServer`; jars via `./gradlew build` in `versions/<version>/build/libs/`. Tests and checks: `.claude/skills/verify-versions/SKILL.md`.
 
-**Untested:** the CI workflow on GitHub; a real (not dev-run) server install; more than one player; a client upgrade of a singleplayer world; the debug view at village counts beyond one.
+**Untested:** a real (not dev-run) server install; more than one player; a client upgrade of a singleplayer world; the debug view at village counts beyond one.
 
 **Known limits:** the debug layer decodes every village twice a second per watching player (fine for debugging; cache before E2 code reads villages each tick).
