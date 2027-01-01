@@ -38,5 +38,7 @@ Status: in progress. Owner (2027-01-01): "continue as far as you can, I will rev
 - Block data for both versions comes from `tools/gen_data.py`, not the game's data generators: 26.3 rewrote them, and one script keeps the two formats together.
 - Not checked: `village member add|remove` with a second real player.
 
+- 2027-01-01, owner: buildings are registered with tokens beside a door. The town hall block of 2.3a is replaced by a town hall token in sprint 3.
+
 ## Blockers
 None. Note: the NVIDIA driver was updated without a reboot, so client checks use software rendering until the machine restarts.

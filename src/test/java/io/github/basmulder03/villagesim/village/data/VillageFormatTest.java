@@ -3,6 +3,7 @@ package io.github.basmulder03.villagesim.village.data;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Village;
 import java.util.List;
@@ -22,7 +23,8 @@ class VillageFormatTest {
     private final Village village = new Village(UUID.randomUUID(), "Oakford", // Not Level.NETHER: loading Level needs a running mod loader.
             ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether")),
             new BlockPos(1, -60, 3), Optional.of(UUID.randomUUID()), Set.of(UUID.randomUUID()),
-            Claims.around(BlockPos.ZERO, BlockPos.ZERO, 1));
+            Claims.around(BlockPos.ZERO, BlockPos.ZERO, 1),
+            List.of(new Building("home", BlockPos.ZERO, BlockPos.ZERO, new BlockPos(2, 2, 2), true)));
 
     @Test
     void writtenVillageReadsBack() {
@@ -35,6 +37,7 @@ class VillageFormatTest {
         old.remove("owner");
         old.remove("members");
         old.remove("chunks");
+        old.remove("buildings");
         old.putInt(Migrations.VERSION_KEY, 1);
 
         Village upgraded = VillageFormat.read(old).orElseThrow();
@@ -42,6 +45,7 @@ class VillageFormatTest {
         assertEquals(Optional.empty(), upgraded.owner());
         assertEquals(25, upgraded.chunks().size());
         assertTrue(upgraded.claims(village.center()));
+        assertEquals(List.of(), upgraded.buildings());
     }
 
     @Test

@@ -1,4 +1,4 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|townhall]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, shutil, signal, subprocess, sys, time
@@ -45,17 +45,23 @@ def sleep_scene(run):
     run("tp Dev 8 141.2 8 0 90")  # straight down
 
 
-def townhall_scene(run):
-    """The town hall block, and its item in a frame."""
+def tokens_scene(run):
+    """Three rooms with a token beside each door: a finished town hall, a finished home and an unfinished storage."""
     clear_villagers(run)
-    run("kill @e[type=minecraft:item_frame]")
-    run("setblock 8 140 8 villagesim:town_hall")
-    run("setblock 6 140 9 minecraft:smooth_stone")
-    run("summon minecraft:item_frame 6 140 8 {Facing:2b,Item:{id:\"villagesim:town_hall\",count:1}}")
-    run("tp Dev 7.5 141 5 facing 7.5 140.3 8.5")
+    for x in (2, 8, 14):
+        run(f"fill {x} 140 8 {x + 5} 143 13 minecraft:oak_planks hollow")
+        run(f"setblock {x + 2} 141 8 minecraft:oak_door[half=lower,facing=south]")
+        run(f"setblock {x + 2} 142 8 minecraft:oak_door[half=upper,facing=south]")
+        run(f"setblock {x + 1} 141 12 minecraft:torch")
+    run("setblock 3 141 11 minecraft:lectern")
+    run("setblock 4 141 12 minecraft:chest")
+    run("setblock 10 141 11 minecraft:red_bed[part=head,facing=south]")
+    for x, token in ((2, "town_hall"), (8, "home"), (14, "storage")):
+        run(f"setblock {x + 3} 142 7 villagesim:{token}_token[facing=north,valid={str(token != 'storage').lower()}]")
+    run("tp Dev 11 142.5 0 facing 11 141.5 8")
 
 
-SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "townhall": townhall_scene}
+SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene}
 
 
 def locked():

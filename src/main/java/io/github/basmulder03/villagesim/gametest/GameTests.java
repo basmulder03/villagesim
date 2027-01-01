@@ -45,6 +45,9 @@ public final class GameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> TOWN_HALL =
             FUNCTIONS.register("town_hall_rules", () -> VillageTests::townHallRules);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> TOKENS =
+            FUNCTIONS.register("structure_tokens", () -> VillageTests::structureTokens);
+
     public static void register(IEventBus modBus) {
         FUNCTIONS.register(modBus);
         modBus.addListener(GameTests::registerTests);
@@ -58,6 +61,7 @@ public final class GameTests {
         add(event, environment, REPLACED);
         add(event, environment, ACTIONS);
         add(event, environment, TOWN_HALL);
+        add(event, environment, TOKENS);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment,
@@ -94,6 +98,11 @@ public final class GameTests {
     @GameTest(template = "empty")
     public static void townHallRules(GameTestHelper helper) {
         VillageTests.townHallRules(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void structureTokens(GameTestHelper helper) {
+        VillageTests.structureTokens(helper);
     }
     //?}
 }

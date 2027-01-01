@@ -1,12 +1,21 @@
 package io.github.basmulder03.villagesim.gametest;
 
+//? if >=26.1 {
+/*import net.minecraft.world.item.DyeColor;
+*///?}
+import io.github.basmulder03.villagesim.block.StructureTokenBlock;
+import io.github.basmulder03.villagesim.building.Building;
+import io.github.basmulder03.villagesim.building.BuildingType;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import com.mojang.authlib.GameProfile;
 import io.github.basmulder03.villagesim.VillageSim;
 import io.github.basmulder03.villagesim.registry.ModBlocks;
 import java.nio.charset.StandardCharsets;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -161,44 +170,7 @@ final class VillageTests {
         check(VillageStore.at(level, at).orElseThrow().chunks().size() > 25, "no chunks were added");
 
         VillageStore.remove(level.getServer(), village.id());
-        townHallBlock(helper);
         helper.succeed();
-    }
-
-    /** The real place and break events, and the hand-written loot table, tag and recipe. */
-    private static void townHallBlock(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos ground = helper.absolutePos(BlockPos.ZERO).offset(-4000, 0, -4000);
-        BlockPos at = ground.above();
-        level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
-        level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
-
-        FakePlayer founder = player(level, "founder");
-        ItemStack stack = new ItemStack(ModBlocks.TOWN_HALL.get());
-        founder.setItemInHand(InteractionHand.MAIN_HAND, stack);
-        stack.useOn(new UseOnContext(founder, InteractionHand.MAIN_HAND,
-                new BlockHitResult(Vec3.atCenterOf(ground), Direction.UP, ground, false)));
-        Village village = VillageStore.at(level, at).orElseThrow();
-        check(village.role(founder.getUUID()) == Village.Role.OWNER, "placing a town hall did not found a village");
-
-        FakePlayer visitor = player(level, "visitor");
-        command(visitor, at, "villagesim village rename Stolen");
-        check(VillageStore.at(level, at).orElseThrow().name().equals(village.name()), "a visitor renamed the village");
-        command(founder, at, "villagesim village rename Oakford");
-        check(VillageStore.at(level, at).orElseThrow().name().equals("Oakford"), "the owner could not rename");
-
-        visitor.gameMode.destroyBlock(at);
-        check(level.getBlockState(at).is(ModBlocks.TOWN_HALL.get()), "a visitor broke the town hall");
-
-        BlockState state = level.getBlockState(at);
-        check(state.is(BlockTags.MINEABLE_WITH_AXE), "the axe tag did not load");
-        check(Block.getDrops(state, level, at, null).stream().anyMatch(drop -> drop.is(state.getBlock().asItem())),
-                "the town hall drops nothing");
-        check(hasRecipe(level, "town_hall"), "the recipe did not load");
-
-        founder.gameMode.destroyBlock(at);
-        check(level.getBlockState(at).isAir(), "the owner could not break the town hall");
-        VillageStore.remove(level.getServer(), village.id());
     }
 
     private static void command(FakePlayer player, BlockPos standingAt, String command) {
@@ -220,6 +192,131 @@ final class VillageTests {
         *///?} else {
         return level.getServer().getRecipeManager().byKey(id).isPresent();
         //?}
+    }
+
+    /** Tokens next to a door: recognition, requirements, permissions, and the hand-written data files. */
+    static void structureTokens(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO).offset(-4000, 10, -4000);
+        FakePlayer founder = player(level, "founder");
+        FakePlayer visitor = player(level, "visitor");
+
+        BlockPos home = origin.offset(20, 0, 0);
+        room(level, home);
+        check(!hang(level, founder, home, BuildingType.HOME), "a home was accepted with no village");
+
+        room(level, origin);
+        level.setBlockAndUpdate(origin.offset(1, 1, 1), Blocks.LECTERN.defaultBlockState());
+        check(hang(level, founder, origin, BuildingType.TOWN_HALL), "the token could not be hung");
+        BlockPos token = tokenAt(origin);
+        check(VillageStore.at(level, token).isEmpty(), "an unfinished town hall founded a village");
+        check(!level.getBlockState(token).getValue(StructureTokenBlock.VALID), "the token is not red");
+        level.setBlockAndUpdate(origin.offset(2, 1, 1), Blocks.CHEST.defaultBlockState());
+        use(level, founder, token);
+        Village village = VillageStore.at(level, token).orElseThrow();
+        check(village.role(founder.getUUID()) == Village.Role.OWNER, "the founder is not the owner");
+        check(village.buildings().size() == 1 && village.buildings().get(0).valid(), "town hall not recorded");
+        check(level.getBlockState(token).getValue(StructureTokenBlock.VALID), "the token stayed red");
+
+        command(visitor, token, "villagesim village rename Stolen");
+        check(VillageStore.at(level, token).orElseThrow().name().equals(village.name()), "a visitor renamed");
+        command(founder, token, "villagesim village rename Oakford");
+        check(VillageStore.at(level, token).orElseThrow().name().equals("Oakford"), "the owner could not rename");
+
+        level.setBlockAndUpdate(home.offset(1, 1, 1), redBed().defaultBlockState()
+                .setValue(BedBlock.PART, BedPart.HEAD));
+        check(!hang(level, visitor, home, BuildingType.HOME), "a visitor added a building");
+        level.setBlockAndUpdate(tokenAt(home), Blocks.AIR.defaultBlockState());
+        check(hang(level, founder, home, BuildingType.HOME), "the owner could not add a home");
+        BlockPos homeToken = tokenAt(home);
+        check(building(level, homeToken).valid(), "the home is not valid");
+
+        BlockPos roof = home.offset(2, 3, 2);
+        level.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
+        use(level, founder, homeToken);
+        check(!level.getBlockState(homeToken).getValue(StructureTokenBlock.VALID), "a room with a hole counted");
+        level.setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
+        use(level, founder, homeToken);
+        check(building(level, homeToken).valid(), "the repaired home is not valid");
+
+        visitor.gameMode.destroyBlock(homeToken);
+        check(!level.getBlockState(homeToken).isAir(), "a visitor took a token");
+        check(Block.getDrops(level.getBlockState(homeToken), level, homeToken, null).size() == 1, "no drop");
+        for (BuildingType type : BuildingType.values()) {
+            check(hasRecipe(level, type.id() + "_token"), "a token recipe did not load");
+        }
+        level.setBlockAndUpdate(home.offset(2, 1, 0), Blocks.AIR.defaultBlockState());
+        use(level, founder, homeToken);
+        check(!level.getBlockState(homeToken).getValue(StructureTokenBlock.VALID), "a home with no door counted");
+        level.setBlockAndUpdate(tokenAt(home).south(), Blocks.AIR.defaultBlockState());
+        check(level.getBlockState(homeToken).isAir(), "the token stayed without its wall");
+        founder.gameMode.destroyBlock(token);
+        check(level.getBlockState(token).isAir() && VillageStore.find(level.getServer(), village.id())
+                .orElseThrow().buildings().stream().noneMatch(b -> b.token().equals(token)), "token not removed");
+
+        VillageStore.remove(level.getServer(), village.id());
+        helper.succeed();
+    }
+
+    private static Block redBed() {
+        //? if >=26.1 {
+        /*return Blocks.BED.pick(DyeColor.RED);
+        *///?} else {
+        return Blocks.RED_BED;
+        //?}
+    }
+
+    /** A closed stone room of 5x5 outside and 3x2x3 inside, with a door in its north wall and a torch. */
+    private static void room(ServerLevel level, BlockPos origin) {
+        for (BlockPos pos : BlockPos.betweenClosed(origin, origin.offset(4, 3, 4))) {
+            boolean shell = pos.getX() == origin.getX() || pos.getX() == origin.getX() + 4
+                    || pos.getY() == origin.getY() || pos.getY() == origin.getY() + 3
+                    || pos.getZ() == origin.getZ() || pos.getZ() == origin.getZ() + 4;
+            level.setBlockAndUpdate(pos, (shell ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+        }
+        // Rooms of 3x3 floor; the town hall needs more, so it gets a longer one below.
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(1, 0, 4), origin.offset(3, 3, 7))) {
+            boolean shell = pos.getY() == origin.getY() || pos.getY() == origin.getY() + 3
+                    || pos.getZ() == origin.getZ() + 7;
+            level.setBlockAndUpdate(pos, (shell ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+        }
+        for (int z = 4; z <= 7; z++) {
+            for (int y = 1; y <= 2; y++) {
+                level.setBlockAndUpdate(origin.offset(0, y, z), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(origin.offset(4, y, z), Blocks.STONE.defaultBlockState());
+            }
+        }
+        BlockState door = Blocks.OAK_DOOR.defaultBlockState();
+        level.setBlock(origin.offset(2, 1, 0), door, Block.UPDATE_CLIENTS);
+        level.setBlock(origin.offset(2, 2, 0), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER),
+                Block.UPDATE_CLIENTS);
+        level.setBlockAndUpdate(origin.offset(3, 1, 3), Blocks.TORCH.defaultBlockState());
+    }
+
+    /** Outside, beside the door, on the north wall. */
+    private static BlockPos tokenAt(BlockPos origin) {
+        return origin.offset(1, 2, -1);
+    }
+
+    /** Whether a token is there after the player tried to hang it. */
+    private static boolean hang(ServerLevel level, FakePlayer player, BlockPos origin, BuildingType type) {
+        BlockPos wall = tokenAt(origin).south();
+        player.setPos(Vec3.atCenterOf(tokenAt(origin).north()));
+        ItemStack stack = new ItemStack(ModBlocks.token(type));
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(wall), Direction.NORTH, wall, false)));
+        return StructureTokenBlock.is(level.getBlockState(tokenAt(origin)), type);
+    }
+
+    private static void use(ServerLevel level, FakePlayer player, BlockPos token) {
+        level.getBlockState(token).useWithoutItem(level, player,
+                new BlockHitResult(Vec3.atCenterOf(token), Direction.NORTH, token, false));
+    }
+
+    private static Building building(ServerLevel level, BlockPos token) {
+        return VillageStore.all(level).stream().flatMap(village -> village.buildings().stream())
+                .filter(building -> building.token().equals(token)).findFirst().orElseThrow();
     }
 
     private static Village create(ServerLevel level, String name, BlockPos at) {

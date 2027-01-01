@@ -12,8 +12,9 @@ import net.minecraft.nbt.NbtOps;
 
 /** The saved form of a village. Add a migration step here whenever the layout changes. */
 public final class VillageFormat {
-    /** Schema 2 added ownership and claimed chunks. Version 1 villages get the old starting claim of radius 2. */
-    public static final Migrations MIGRATIONS = new Migrations(List.of(VillageFormat::addOwnershipAndClaim));
+    /** Schema 3 added buildings. Schema 2 added ownership and claimed chunks. Version 1 villages get the old starting claim of radius 2. */
+    public static final Migrations MIGRATIONS = new Migrations(List.of(
+            VillageFormat::addOwnershipAndClaim, VillageFormat::addBuildings));
 
     private VillageFormat() {
     }
@@ -23,6 +24,11 @@ public final class VillageFormat {
         tag.put("members", new ListTag());
         tag.put("chunks", Codec.LONG.listOf().encodeStart(NbtOps.INSTANCE, List.copyOf(Claims.around(center, center, 2)))
                 .getOrThrow());
+        return tag;
+    }
+
+    private static CompoundTag addBuildings(CompoundTag tag) {
+        tag.put("buildings", new ListTag());
         return tag;
     }
 
