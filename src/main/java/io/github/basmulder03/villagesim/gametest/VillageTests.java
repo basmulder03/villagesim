@@ -39,6 +39,7 @@ import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.VillageService;
 import io.github.basmulder03.villagesim.village.data.VillageFormat;
+import io.github.basmulder03.villagesim.village.data.WalletStore;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
@@ -228,6 +229,7 @@ final class VillageTests {
         check(VillageStore.at(level, token).orElseThrow().name().equals("Oakford"), "the owner could not rename");
 
         professionToken(helper, level, founder, visitor, token);
+        money(level, founder, visitor, token);
 
         level.setBlockAndUpdate(home.offset(1, 1, 1), redBed().defaultBlockState()
                 .setValue(BedBlock.PART, BedPart.HEAD));
@@ -285,6 +287,22 @@ final class VillageTests {
         }
         villager.discard();
         villager.setPos(Vec3.atBottomCenterOf(home));
+    }
+
+    /** Deposits and withdrawals through the commands: nobody else's money, and never below zero. */
+    private static void money(ServerLevel level, FakePlayer owner, FakePlayer visitor, BlockPos inVillage) {
+        var server = level.getServer();
+        long start = VillageStore.at(level, inVillage).orElseThrow().treasury();
+        long wallet = WalletStore.balance(server, owner.getUUID()).orElseThrow();
+        WalletStore.add(server, owner.getUUID(), 20);
+        command(owner, inVillage, "villagesim village treasury deposit 15");
+        command(owner, inVillage, "villagesim village treasury deposit 1000000");
+        command(visitor, inVillage, "villagesim village treasury withdraw 5");
+        command(owner, inVillage, "villagesim village treasury withdraw 4");
+        command(owner, inVillage, "villagesim village treasury withdraw 1000000");
+        check(VillageStore.at(level, inVillage).orElseThrow().treasury() == start + 11, "wrong treasury");
+        check(WalletStore.balance(server, owner.getUUID()).orElseThrow() == wallet + 9, "wrong wallet");
+        WalletStore.add(server, owner.getUUID(), -9);
     }
 
     private static Block redBed() {

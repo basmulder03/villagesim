@@ -23,6 +23,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -43,6 +44,13 @@ public final class VillageSimCommand {
                         // For everyone: about the village you stand in. Changes are checked against your role.
                         .then(Commands.literal("info").executes(VillageMemberCommands::info))
                         .then(Commands.literal("requests").executes(VillageMemberCommands::requests))
+                        .then(Commands.literal("treasury").executes(MoneyCommands::treasury)
+                                .then(Commands.literal("deposit")
+                                        .then(Commands.argument("coins", IntegerArgumentType.integer(1))
+                                                .executes(context -> MoneyCommands.transfer(context, true))))
+                                .then(Commands.literal("withdraw")
+                                        .then(Commands.argument("coins", IntegerArgumentType.integer(1))
+                                                .executes(context -> MoneyCommands.transfer(context, false)))))
                         .then(Commands.literal("rename")
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(VillageMemberCommands::rename)))
@@ -62,6 +70,11 @@ public final class VillageSimCommand {
                         .then(Commands.literal("remove").requires(VillageSimCommand::allowed)
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(VillageSimCommand::remove))))
+                .then(Commands.literal("wallet").executes(MoneyCommands::wallet)
+                        // For operators, until there is a merchant to earn from.
+                        .then(Commands.literal("add").requires(VillageSimCommand::allowed)
+                                .then(Commands.argument("coins", IntegerArgumentType.integer(1))
+                                        .executes(MoneyCommands::add))))
                 .then(Commands.literal("action").requires(VillageSimCommand::allowed)
                         .then(Commands.argument("action", StringArgumentType.word())
                                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(
