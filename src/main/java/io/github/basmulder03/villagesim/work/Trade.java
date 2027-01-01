@@ -39,8 +39,8 @@ public final class Trade {
     public static long worth(ServerLevel level, Village village) {
         List<BlockPos> storage = Tasks.storage(level, village);
         return TradeOffer.DATA.all().values().stream()
-                .mapToLong(offer -> (long) offer.lots(count(level, storage, offer), kept(village, offer))
-                        * offer.price())
+                .mapToLong(offer -> offer.pay(offer.lots(count(level, storage, offer), kept(village, offer)),
+                        village.glut().getOrDefault(offer.item(), 0)))
                 .sum();
     }
 
@@ -48,6 +48,13 @@ public final class Trade {
     public static long sell(ServerLevel level, Village village) {
         List<BlockPos> storage = Tasks.storage(level, village);
         long coins = 0;
+        // Half of what was sold before is forgotten by each visit.
+        Map<String, Integer> glut = new HashMap<>();
+        village.glut().forEach((item, lots) -> {
+            if (lots > 1) {
+                glut.put(item, lots / 2);
+            }
+        });
         for (TradeOffer offer : TradeOffer.DATA.all().values()) {
             int lots = offer.lots(count(level, storage, offer), kept(village, offer));
             int left = lots * offer.per();
@@ -59,11 +66,13 @@ public final class Trade {
                     }
                 }
             }
-            coins += (long) lots * offer.price();
+            coins += offer.pay(lots, village.glut().getOrDefault(offer.item(), 0));
+            if (lots > 0) {
+                glut.merge(offer.item(), lots, Integer::sum);
+            }
         }
-        if (coins > 0) {
-            VillageStore.save(level.getServer(), village.withTransaction(coins, "sale", "the merchant"));
-        }
+        Village after = village.withGlut(glut);
+        VillageStore.save(level.getServer(), coins > 0 ? after.withTransaction(coins, "sale", "the merchant") : after);
         return coins;
     }
 

@@ -38,6 +38,10 @@ public final class VillageLayer {
             shapes.add(DebugShape.label(Vec3.atBottomCenterOf(center).add(0, 4, 0), "%s (%s, %d chunks, %s, treasury %d)".formatted(
                     village.name(), village.id().toString().substring(0, 8), village.chunks().size(),
                     village.owner().isPresent() ? "owned" : "no owner", village.treasury()), CENTER));
+            if (!village.glut().isEmpty()) {
+                shapes.add(DebugShape.label(Vec3.atBottomCenterOf(center).add(0, 3.6, 0),
+                        "sold lately " + village.glut(), CENTER));
+            }
         }
         return shapes;
     }
