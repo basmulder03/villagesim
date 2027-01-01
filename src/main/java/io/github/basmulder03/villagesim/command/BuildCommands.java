@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.basmulder03.villagesim.building.Blueprint;
+import io.github.basmulder03.villagesim.village.Reputation;
 import io.github.basmulder03.villagesim.village.Site;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
@@ -119,6 +120,10 @@ final class BuildCommands {
 
     private static Optional<Village> member(CommandSourceStack source, ServerPlayer player) {
         return VillageMemberCommands.here(source).filter(village -> {
+            if (Reputation.outlaw(village, player.getUUID()) && !VillageSimCommand.allowed(source)) {
+                fail(source, "message.villagesim.outlaw", village.name());
+                return false;
+            }
             boolean allowed = village.role(player.getUUID()) != Village.Role.VISITOR
                     || VillageSimCommand.allowed(source);
             if (!allowed) {

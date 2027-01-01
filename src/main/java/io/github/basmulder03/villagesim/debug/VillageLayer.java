@@ -1,6 +1,7 @@
 package io.github.basmulder03.villagesim.debug;
 
 import io.github.basmulder03.villagesim.village.Claims;
+import io.github.basmulder03.villagesim.village.Reputation;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import java.util.ArrayList;
@@ -20,7 +21,11 @@ public final class VillageLayer {
     }
 
     public static List<DebugShape> shapes(ServerLevel level, ServerPlayer player) {
-        return shapes(level, player.position());
+        List<DebugShape> shapes = new ArrayList<>(shapes(level, player.position()));
+        VillageStore.at(level, player.blockPosition()).ifPresent(village -> shapes.add(DebugShape.label(
+                Vec3.atBottomCenterOf(village.center()).add(0, 4.4, 0),
+                "your reputation " + Reputation.of(village, player.getUUID()), CENTER)));
+        return shapes;
     }
 
     public static List<DebugShape> shapes(ServerLevel level, Vec3 viewer) {
