@@ -2,6 +2,8 @@ package io.github.basmulder03.villagesim.debug;
 
 import io.github.basmulder03.villagesim.job.JobDefinition;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
+import io.github.basmulder03.villagesim.work.Task;
+import io.github.basmulder03.villagesim.work.WorkGoal;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
@@ -20,13 +22,9 @@ public final class VillagerLayer {
     private static String job(ServerLevel level, VillagerEntity villager) {
         return villager.job().map(job -> {
             JobDefinition definition = JobDefinition.DATA.all().get(job.id());
-            //? if >=26.1 {
-            /*long time = level.getDefaultClockTime();
-            *///?} else {
-            long time = level.getDayTime();
-            //?}
             return " | %s L%d, %s".formatted(job.id(), villager.skillLevel(),
-                    definition != null && definition.worksAt(time) ? "work hours" : "off");
+                    definition != null && definition.worksAt(WorkGoal.time(level))
+                            ? villager.task().map(Task::name).orElse("no task") : "off");
         }).orElse("");
     }
 
@@ -37,6 +35,8 @@ public final class VillagerLayer {
             Vec3 above = villager.position().add(0, villager.getBbHeight() + 0.5, 0);
             shapes.add(DebugShape.label(above, "%s %s%s".formatted(villager.isFemale() ? "F" : "M",
                     villager.action(), job(level, villager)), TEXT));
+            villager.task().ifPresent(task ->
+                    shapes.add(DebugShape.line(above, Vec3.atCenterOf(task.at().get()), TEXT)));
             var path = villager.getNavigation().getPath();
             if (path != null && !path.isDone()) {
                 Vec3 from = villager.position().add(0, 0.1, 0);

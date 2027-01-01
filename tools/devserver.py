@@ -25,7 +25,7 @@ def running(version, level="world"):
     _properties(pathlib.Path("run") / version / "server" / "server.properties", {
         "enable-rcon": "true", "rcon.password": PASSWORD, "rcon.port": RCON_PORT,
         "server-ip": "127.0.0.1", "server-port": PORT, "online-mode": "false", "white-list": "false",
-        "spawn-protection": 0, "level-name": level})
+        "spawn-protection": 0, "enforce-secure-profile": "false", "level-name": level})
     with socket.socket() as probe:
         if probe.connect_ex(("127.0.0.1", RCON_PORT)) == 0:
             sys.exit(f"port {RCON_PORT} is taken: a dev server is already running")

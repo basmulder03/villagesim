@@ -1,4 +1,4 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories|work|guard]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, shutil, signal, subprocess, sys, time
@@ -103,7 +103,92 @@ def accessories_scene(run):
     run("tp Dev 8 140.9 5.2 facing 8 141.1 8")
 
 
-SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
+def work_scene(run):
+    """A working village: storage room, wheat field, tree, dropped items and one villager per day job."""
+    clear_villagers(run)
+    run("execute positioned 8 140 8 run villagesim village create Oakford")
+    run("fill -6 139 -6 22 139 22 minecraft:grass_block")
+    run("fill 9 140 3 15 140 9 minecraft:oak_fence outline")
+    run("setblock 12 140 3 minecraft:oak_fence_gate[open=true]")
+    run("fill 12 140 3 12 140 3 minecraft:air")
+    for x, z, flower in ((1, 3, "poppy"), (2, 4, "dandelion"), (0, 5, "cornflower"), (17, 3, "oxeye_daisy"),
+                         (18, 6, "poppy"), (7, 16, "dandelion"), (10, 14, "cornflower")):
+        run(f"setblock {x} 140 {z} minecraft:{flower}")
+    run("setblock 9 141 3 minecraft:lantern")
+    run("setblock 15 141 3 minecraft:lantern")
+    run("fill 0 145 8 7 145 14 minecraft:dark_oak_slab hollow")
+    # Storage with a door, four chests and a torch; its token registers it.
+    run("fill 0 140 8 7 144 14 minecraft:oak_planks hollow")
+    run("setblock 3 141 8 minecraft:oak_door[half=lower,facing=south]")
+    run("setblock 3 142 8 minecraft:oak_door[half=upper,facing=south]")
+    run("setblock 1 141 10 minecraft:torch")
+    for x in (2, 3, 4, 5):
+        run(f"setblock {x} 141 12 minecraft:chest[facing=north]")
+    run("setblock 4 142 7 villagesim:storage_token[facing=north,valid=false]")
+    print(run("execute as Dev positioned 4 142 7 run villagesim building check"))
+    # Wheat field with water, ripe.
+    run("fill 10 139 4 14 139 8 minecraft:farmland[moisture=7]")
+    run("setblock 12 139 6 minecraft:water")
+    run("fill 10 140 4 14 140 8 minecraft:wheat[age=7]")
+    run("setblock 12 140 6 minecraft:air")
+    for x, z in ((17, 12), (14, 17)):
+        run(f"setblock {x} 139 {z} minecraft:dirt")
+        run(f"fill {x - 2} 143 {z - 2} {x + 2} 144 {z + 2} minecraft:oak_leaves[persistent=false]")
+        run(f"fill {x} 140 {z} {x} 143 {z} minecraft:oak_log")
+    for x, item in ((6, "apple"), (8, "egg"), (9, "leather")):
+        run(f"summon minecraft:item {x} 140 1 {{Age:700,Item:{{id:\"minecraft:{item}\",count:3}}}}")
+    for female, (x, job) in enumerate(((11, "farmer"), (15, "lumberjack"), (7, "courier"), (5, "cook"))):
+        run(f"summon villagesim:villager {x} 140 2 {{job:\"{job}\",female:{female % 2}b}}")
+    run("execute as Dev run villagesim debug villagers")
+    run("tp Dev 10 146 -4 facing 8.5 140 8")
+
+    def watch():
+        for number, wait in enumerate((4, 12, 25), 1):
+            time.sleep(wait)
+            shot(out.replace(".png", f"_{number}.png"))
+        time.sleep(40)
+        run("execute as Dev run villagesim debug villagers")  # off, for a clean picture
+        report = [run(f"data get block {x} 141 12 Items") for x in (2, 3, 4, 5)]
+        report.append(run("data get entity @e[type=villagesim:villager,limit=1,sort=random] job_experience"))
+        return "\n".join(report)
+    return watch
+
+
+def guard_scene(run):
+    """At night a guard meets two zombies."""
+    clear_villagers(run)
+    run("execute positioned 8 140 8 run villagesim village create Oakford")
+    run("fill -6 139 -6 22 139 22 minecraft:grass_block")
+    run("fill 3 140 13 15 140 13 minecraft:oak_fence")
+    for x in (3, 9, 15):
+        run(f"setblock {x} 141 13 minecraft:lantern")
+    run("time set 14000")
+    run("summon villagesim:villager 5 140 8 {job:\"guard\",Tags:[\"guard\"]}")
+    run("effect give Dev minecraft:night_vision infinite 0 true")
+    run("tp Dev 9 142.2 3.5 facing 9 140.8 8.5")
+
+    def watch():
+        time.sleep(10)  # until the client's notices are gone
+        for z in (7, 9):
+            run(f"summon minecraft:zombie 12 140 {z} {{PersistenceRequired:1b}}")
+        for number, wait in enumerate((1.5, 1, 1.2), 1):
+            time.sleep(wait)
+            shot(out.replace(".png", f"_{number}.png"))
+        time.sleep(15)
+        return run("execute if entity @e[type=minecraft:zombie]") + " | " + run("data get entity @e[tag=guard,limit=1] Health")
+    return watch
+
+
+SCENES = {"work": work_scene, "guard": guard_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
+
+
+def shot(path):
+    """Saves a picture of our client window."""
+    if locked():
+        sys.exit("the screen got locked: no screenshot")
+    _, x, y, w, h = windows()[mine]
+    ImageGrab.grab(bbox=(x, y, x + w, y + h), xdisplay=":0").save(path)
+    print("saved", path)
 
 
 def locked():
@@ -125,7 +210,7 @@ if locked():
 options = pathlib.Path("run") / version / "client" / "options.txt"
 if not options.exists():
     options.parent.mkdir(parents=True, exist_ok=True)
-    options.write_text("pauseOnLostFocus:false\nonboardAccessibility:false\ntutorialStep:none\n")
+    options.write_text("pauseOnLostFocus:false\nonboardAccessibility:false\nchatVisibility:2\ntutorialStep:none\n")
 
 signal.signal(signal.SIGTERM, lambda *_: sys.exit("terminated"))  # so the cleanup below still runs
 before = set(windows())
@@ -150,15 +235,11 @@ with devserver.running(version, "view-check") as run:
         before_shot = SCENES[scene](run)
         subprocess.run(["wmctrl", "-i", "-r", mine, "-b", "add,maximized_vert,maximized_horz"])
         subprocess.run(["wmctrl", "-i", "-a", mine])
-        time.sleep(15)
+        time.sleep(15 if scene not in ("work", "guard") else 1)
         if before_shot:  # something short-lived: start it just before the picture
             print(before_shot().strip())
             time.sleep(2.5)
-        if locked():
-            sys.exit("the screen got locked: no screenshot")
-        _, x, y, w, h = windows()[mine]
-        ImageGrab.grab(bbox=(x, y, x + w, y + h), xdisplay=":0").save(out)
-        print("saved", out)
+        shot(out)
     finally:
         if mine and mine in windows():
             os.kill(windows()[mine][0], signal.SIGTERM)  # only the window this script opened

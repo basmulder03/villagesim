@@ -1,0 +1,193 @@
+package io.github.basmulder03.villagesim.gametest;
+
+import io.github.basmulder03.villagesim.building.Building;
+import io.github.basmulder03.villagesim.building.BuildingType;
+import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.registry.ModEntities;
+import io.github.basmulder03.villagesim.village.Claims;
+import io.github.basmulder03.villagesim.village.Village;
+import io.github.basmulder03.villagesim.village.data.VillageStore;
+import io.github.basmulder03.villagesim.villager.VillagerEntity;
+import io.github.basmulder03.villagesim.work.Task;
+import io.github.basmulder03.villagesim.work.Tasks;
+import io.github.basmulder03.villagesim.work.WorkGoal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+//? if >=26.1 {
+/*import net.minecraft.world.entity.EntityTypes;
+*///?} else {
+import net.minecraft.world.entity.EntityType;
+//?}
+
+/**
+ * One test per job. Each runs its tasks directly, without waiting for the walk, in a small scene above the test:
+ * a floor, a storage chest and the worker. Everything happens in one tick and is removed again.
+ */
+final class WorkTests {
+    private record Scene(ServerLevel level, BlockPos floor, ChestBlockEntity chest, VillagerEntity worker,
+            Village village) {
+        Optional<Task> task() {
+            return Tasks.find(worker, Set.of());
+        }
+
+        /** Does whatever there is to do, and returns the names of the tasks. */
+        List<String> work() {
+            var done = new java.util.ArrayList<String>();
+            for (int i = 0; i < 8; i++) {
+                Optional<Task> task = task();
+                if (task.isEmpty()) {
+                    break;
+                }
+                done.add(task.get().name());
+                task.get().finish().run();
+            }
+            return done;
+        }
+
+        int stored(Item item) {
+            return chest.countItem(item);
+        }
+
+        void end() {
+            worker.discard();
+            chest.clearContent();
+            VillageStore.remove(level.getServer(), village.id());
+            BlockPos.betweenClosed(floor.offset(-4, 0, -4), floor.offset(4, 8, 4))
+                    .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            helperCleanup(level, floor);
+        }
+    }
+
+    private WorkTests() {
+    }
+
+    private static void helperCleanup(ServerLevel level, BlockPos floor) {
+        level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(floor).inflate(8))
+                .forEach(ItemEntity::discard);
+    }
+
+    static void farmer(GameTestHelper helper) {
+        Scene scene = scene(helper, 20, JobType.FARMER);
+        BlockPos crop = scene.floor().offset(2, 1, 0);
+        scene.level().setBlockAndUpdate(crop.below(), Blocks.FARMLAND.defaultBlockState());
+        CropBlock wheat = (CropBlock) Blocks.WHEAT;
+        scene.level().setBlockAndUpdate(crop, wheat.getStateForAge(wheat.getMaxAge()));
+        List<String> done = scene.work();
+        check(done.equals(List.of("harvest", "deliver")), "farmer did " + done);
+        check(scene.level().getBlockState(crop).equals(wheat.getStateForAge(0)), "the field was not replanted");
+        check(scene.stored(Items.WHEAT) == 1, "no wheat in storage");
+        check(scene.worker().getInventory().isEmpty(), "the farmer kept something");
+        new WorkGoal(scene.worker()).tick(); // must cope with having no task
+        scene.end();
+        helper.succeed();
+    }
+
+    static void lumberjack(GameTestHelper helper) {
+        Scene scene = scene(helper, 30, JobType.LUMBERJACK);
+        ServerLevel level = scene.level();
+        BlockPos base = scene.floor().offset(2, 1, 0);
+        level.setBlockAndUpdate(base.below(), Blocks.DIRT.defaultBlockState());
+        for (int y = 0; y < 3; y++) {
+            level.setBlockAndUpdate(base.above(y), Blocks.OAK_LOG.defaultBlockState());
+        }
+        check(scene.task().isEmpty(), "a bare pillar of logs was taken for a tree");
+        level.setBlockAndUpdate(base.above(3),
+                Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, false));
+        level.setBlockAndUpdate(base.east(), Blocks.OAK_PLANKS.defaultBlockState());
+        check(scene.task().isEmpty(), "logs against planks were taken for a tree");
+        level.setBlockAndUpdate(base.east(), Blocks.AIR.defaultBlockState());
+        List<String> done = scene.work();
+        check(done.equals(List.of("chop", "deliver")), "lumberjack did " + done);
+        check(level.getBlockState(base).is(Blocks.OAK_SAPLING), "no sapling planted");
+        check(scene.stored(Items.OAK_LOG) == 3, "the logs are not in storage");
+        scene.end();
+        helper.succeed();
+    }
+
+    static void cook(GameTestHelper helper) {
+        Scene scene = scene(helper, 40, JobType.COOK);
+        check(scene.task().isEmpty(), "cooked from an empty chest");
+        scene.chest().setItem(0, new ItemStack(Items.WHEAT, 7));
+        List<String> done = scene.work();
+        check(done.equals(List.of("cook", "cook")), "cook did " + done);
+        check(scene.stored(Items.BREAD) == 2 && scene.stored(Items.WHEAT) == 1, "wrong amounts after cooking");
+        scene.end();
+        helper.succeed();
+    }
+
+    static void courier(GameTestHelper helper) {
+        Scene scene = scene(helper, 50, JobType.COURIER);
+        ServerLevel level = scene.level();
+        BlockPos at = scene.floor().offset(2, 1, 0);
+        ItemEntity item = new ItemEntity(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5,
+                new ItemStack(Items.APPLE, 4));
+        level.addFreshEntity(item);
+        check(scene.task().isEmpty(), "took an item that was only just dropped");
+        item.makeFakeItem(); // makes it old
+        List<String> done = scene.work();
+        check(done.equals(List.of("collect", "deliver")), "courier did " + done);
+        check(!item.isAlive() && scene.stored(Items.APPLE) == 4, "the apples are not in storage");
+        scene.end();
+        helper.succeed();
+    }
+
+    static void guard(GameTestHelper helper) {
+        Scene scene = scene(helper, 60, JobType.GUARD);
+        //? if >=26.1 {
+        /*Monster zombie = (Monster) EntityTypes.ZOMBIE.create(scene.level(),
+                net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        *///?} else {
+        Monster zombie = EntityType.ZOMBIE.create(scene.level());
+        //?}
+        BlockPos at = scene.floor().offset(2, 1, 0);
+        zombie.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        scene.level().addFreshEntity(zombie);
+        float before = zombie.getHealth();
+        Task task = scene.task().orElseThrow();
+        task.finish().run();
+        check(task.name().equals("fight") && zombie.getHealth() < before, "the zombie was not hit");
+        zombie.discard();
+        check(!task.there().getAsBoolean(), "the fight went on without an enemy");
+        scene.end();
+        helper.succeed();
+    }
+
+    private static Scene scene(GameTestHelper helper, int height, JobType job) {
+        ServerLevel level = helper.getLevel();
+        BlockPos floor = helper.absolutePos(new BlockPos(0, height, 0));
+        BlockPos.betweenClosed(floor.offset(-4, 0, -4), floor.offset(4, 0, 4))
+                .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+        BlockPos chest = floor.offset(-2, 1, 0);
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        Village village = VillageStore.create(level, "Work " + job.id(), floor, Optional.empty(),
+                Claims.around(floor, floor, 1)).orElseThrow();
+        village = village.withBuildings(List.of(
+                new Building(BuildingType.STORAGE.id(), chest.north(), chest, chest, true)));
+        VillageStore.save(level.getServer(), village);
+        VillagerEntity worker = new VillagerEntity(ModEntities.VILLAGER.get(), level);
+        worker.setPos(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5);
+        worker.setNoGravity(true);
+        level.addFreshEntity(worker);
+        worker.setJob(job);
+        return new Scene(level, floor, (ChestBlockEntity) level.getBlockEntity(chest), worker, village);
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) {
+            throw new IllegalStateException(message);
+        }
+    }
+}

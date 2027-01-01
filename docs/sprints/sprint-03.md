@@ -1,6 +1,6 @@
 # Sprint 03: E3 Buildings and jobs
 
-Status: in progress.
+Status: done.
 
 | Id | Item | State |
 | --- | --- | --- |
@@ -12,7 +12,8 @@ Status: in progress.
 | 3.2a | Outline sweep through walls, required blocks highlighted, both versions | Done |
 | **3.3** | **I can assign jobs with profession tokens** | Done |
 | 3.3a | Five profession tokens, job data (hours, tool, clothes), job clothing themes, skill levels | Done |
-| **3.4** | **Farmer, lumberjack, cook, courier and guard do their work** | To do |
+| **3.4** | **Farmer, lumberjack, cook, courier and guard do their work** | Done |
+| 3.4a | Work goal, tasks per job, carried goods saved, delivery to storage, one GameTest per job, debug line to the target | Done |
 
 ## Decisions
 - Owner: tokens hang on a wall beside a door instead of in an item frame, and the room is then checked.
@@ -26,7 +27,13 @@ Status: in progress.
 - `/villagesim building check` (operator) checks the nearest token, like right-clicking it.
 - Jobs: farmer, lumberjack, cook, courier, guard. Right-click a villager inside your village with the token; the token is used up. A new job starts at level 0 and keeps the face and hair.
 - Level = square root of experience / 100, so each level costs more. Experience is earned by the work of 3.4.
-- The work hours are stored and shown in the debug view; nothing acts on them before 3.4. Job items are one per job in code, so a new job still needs an enum entry.
+- Work hours decide when a villager works. Job items are one per job in code, so a new job still needs an enum entry.
+
+- Gathering jobs need a valid storage room with a chest or barrel; without one they wait.
+- Farmer harvests ripe crops in the claim and replants. Lumberjack fells only trees with natural leaves, on dirt, away from buildings, planks, doors, stairs and slabs, and replants the sapling. Both obey the mob griefing rule.
+- Courier takes items in the claim that have lain for 30 seconds. Cook turns wheat, potatoes, raw meat and fish in storage into food (no kitchen yet). Guard attacks monsters except creepers, and does not panic.
+- Experience: 10 per task, 5 per blow. A skilled worker is quicker.
+- Open for the owner: villagers do not heal, so a guard stays wounded. Work scans are simple block searches, to be revisited in E5.
 
 ## Blockers
 None.

@@ -8,6 +8,14 @@ import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.job.Skill;
 import io.github.basmulder03.villagesim.wardrobe.Outfit;
 import io.github.basmulder03.villagesim.wardrobe.Wardrobes;
+import io.github.basmulder03.villagesim.work.Task;
+import io.github.basmulder03.villagesim.work.WorkGoal;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.npc.InventoryCarrier;
+//? if >=26.1 {
+/*import net.minecraft.server.level.ServerLevel;
+*///?}
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -43,7 +51,7 @@ import net.minecraft.world.entity.MobSpawnType;
 //?}
 
 /** The mod's villager, replacing the vanilla one. */
-public final class VillagerEntity extends PathfinderMob {
+public final class VillagerEntity extends PathfinderMob implements InventoryCarrier {
     private static final EntityDataAccessor<Integer> ACTION =
             SynchedEntityData.defineId(VillagerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> FEMALE =
@@ -55,6 +63,10 @@ public final class VillagerEntity extends PathfinderMob {
             SynchedEntityData.defineId(VillagerEntity.class, EntityDataSerializers.STRING);
 
     private Outfit outfit = Outfit.NONE;
+    /** What a worker is carrying to the storage. */
+    private final SimpleContainer inventory = new SimpleContainer(8);
+    // No initializer: goals are registered from the superclass constructor.
+    private WorkGoal work;
     // Server side only; clients see the job through the clothes.
     private JobType job;
     private int experience;
@@ -70,6 +82,8 @@ public final class VillagerEntity extends PathfinderMob {
             ground.setCanOpenDoors(true);
         }
         setPersistenceRequired();
+        // The tool in hand is for show and never drops.
+        setDropChance(EquipmentSlot.MAINHAND, 0);
     }
 
     @Override
@@ -89,18 +103,26 @@ public final class VillagerEntity extends PathfinderMob {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20)
                 .add(Attributes.MOVEMENT_SPEED, 0.5)
-                .add(Attributes.FOLLOW_RANGE, 48);
+                .add(Attributes.FOLLOW_RANGE, 48)
+                .add(Attributes.ATTACK_DAMAGE, 5);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new PanicGoal(this, 0.75));
+        goalSelector.addGoal(1, new PanicGoal(this, 0.75) {
+            @Override
+            public boolean canUse() {
+                return job != JobType.GUARD && super.canUse();
+            }
+        });
         goalSelector.addGoal(2, new StayPutGoal(this));
         goalSelector.addGoal(3, new OpenDoorGoal(this, true));
         goalSelector.addGoal(4, new ChatGoal(this));
-        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.5));
-        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
+        work = new WorkGoal(this);
+        goalSelector.addGoal(5, work);
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.5));
+        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8));
     }
 
     @Override
@@ -179,6 +201,29 @@ public final class VillagerEntity extends PathfinderMob {
         return Optional.ofNullable(job);
     }
 
+    @Override
+    public SimpleContainer getInventory() {
+        return inventory;
+    }
+
+    public Optional<Task> task() {
+        return work == null ? Optional.empty() : work.task();
+    }
+
+    //? if >=26.1 {
+    /*@Override
+    protected void dropEquipment(ServerLevel level) {
+        super.dropEquipment(level);
+        inventory.removeAllItems().forEach(stack -> spawnAtLocation(level, stack));
+    }
+    *///?} else {
+    @Override
+    protected void dropEquipment() {
+        super.dropEquipment();
+        inventory.removeAllItems().forEach(this::spawnAtLocation);
+    }
+    //?}
+
     public int skillLevel() {
         return Skill.level(experience);
     }
@@ -191,6 +236,7 @@ public final class VillagerEntity extends PathfinderMob {
     public void setJob(JobType given) {
         job = given;
         experience = 0;
+        setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         wearWorkClothes();
     }
 
@@ -269,6 +315,7 @@ public final class VillagerEntity extends PathfinderMob {
         output.putString("outfit", outfit.encode());
         output.putString("job", job().map(JobType::id).orElse(""));
         output.putInt("job_experience", experience);
+        writeInventoryToTag(output);
     }
 
     @Override
@@ -278,6 +325,7 @@ public final class VillagerEntity extends PathfinderMob {
         setChild(input.getBooleanOr("child", false));
         setOutfit(Outfit.decode(input.getStringOr("outfit", "")));
         readJob(input.getStringOr("job", ""), input.getIntOr("job_experience", 0));
+        readInventoryFromTag(input);
     }
     *///?} else {
     @Override
@@ -288,6 +336,7 @@ public final class VillagerEntity extends PathfinderMob {
         tag.putString("outfit", outfit.encode());
         tag.putString("job", job().map(JobType::id).orElse(""));
         tag.putInt("job_experience", experience);
+        writeInventoryToTag(tag, registryAccess());
     }
 
     @Override
@@ -297,6 +346,7 @@ public final class VillagerEntity extends PathfinderMob {
         setChild(tag.getBoolean("child"));
         setOutfit(Outfit.decode(tag.getString("outfit")));
         readJob(tag.getString("job"), tag.getInt("job_experience"));
+        readInventoryFromTag(tag, registryAccess());
     }
     //?}
 }
