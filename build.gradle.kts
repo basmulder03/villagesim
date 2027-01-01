@@ -17,7 +17,11 @@ neoForge {
     version = neoVersion
 
     runs {
-        register("client") { client() }
+        register("client") {
+            client()
+            // -PjoinServer=host:port joins that server at once (tools/view_check.py).
+            providers.gradleProperty("joinServer").orNull?.let { programArguments.addAll("--quickPlayMultiplayer", it) }
+        }
         register("server") {
             server()
             programArgument("--nogui")

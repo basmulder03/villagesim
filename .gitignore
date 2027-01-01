@@ -4,3 +4,5 @@ versions/*/build/
 run/
 .idea/
 *.iml
+versions/*/logs/
+__pycache__/

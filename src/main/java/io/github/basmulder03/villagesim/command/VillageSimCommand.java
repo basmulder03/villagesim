@@ -2,16 +2,20 @@ package io.github.basmulder03.villagesim.command;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.basmulder03.villagesim.debug.DebugLayers;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** Operator commands: {@code /villagesim village create|list|remove}. */
+/** Operator commands: {@code /villagesim village create|list|remove} and {@code /villagesim debug <layer>}. */
 public final class VillageSimCommand {
     private VillageSimCommand() {
     }
@@ -30,7 +34,26 @@ public final class VillageSimCommand {
                         .then(Commands.literal("list").executes(VillageSimCommand::list))
                         .then(Commands.literal("remove")
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
-                                        .executes(VillageSimCommand::remove)))));
+                                        .executes(VillageSimCommand::remove))))
+                .then(Commands.literal("debug")
+                        .then(Commands.argument("layer", StringArgumentType.word())
+                                .suggests((context, builder) ->
+                                        SharedSuggestionProvider.suggest(DebugLayers.names(), builder))
+                                .executes(VillageSimCommand::debug))));
+    }
+
+    private static int debug(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        String layer = StringArgumentType.getString(context, "layer");
+        if (!DebugLayers.names().contains(layer)) {
+            source.sendFailure(Component.translatable("commands.villagesim.debug.unknown", layer));
+            return 0;
+        }
+        String key = DebugLayers.toggle(player, layer)
+                ? "commands.villagesim.debug.on" : "commands.villagesim.debug.off";
+        source.sendSuccess(() -> Component.translatable(key, layer), false);
+        return 1;
     }
 
     private static int create(CommandContext<CommandSourceStack> context) {

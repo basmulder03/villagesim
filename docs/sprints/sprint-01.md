@@ -22,10 +22,10 @@ Status: in progress (plan approved 2027-01-01).
 | 1.3a | Per-village saved data | Done |
 | 1.3b | Schema version and migrations, with unit tests | Done |
 | 1.3c | GameTest: save and reload on both versions | Done |
-| **1.4** | **As a developer, I can see what the mod is doing (added by owner)** | To do |
-| 1.4a | Debug layers toggled per player by an operator command | To do |
-| 1.4b | Server sends debug shapes (boxes, lines, labels); client draws them; both versions | To do |
-| 1.4c | First layer: village data (bounds, schema version) | To do |
+| **1.4** | **As a developer, I can see what the mod is doing (added by owner)** | Done |
+| 1.4a | Debug layers toggled per player by an operator command | Done |
+| 1.4b | Server sends debug shapes (boxes, lines, labels); client draws them; both versions | Done |
+| 1.4c | First layer: village data (bounds, schema version) | Done |
 
 ## Plan
 
@@ -51,6 +51,7 @@ root (mod class), `village` (domain, plain Java where possible), `village.data` 
 6. Resolved: ModDevGradle 2.0.152 builds 26.3.
 
 ## Decisions
+- 2027-01-01: debug view: `/villagesim debug <layer>` toggles per player (operator); server collects shapes every 10 ticks only for layers someone switched on; the mod is required on the client.
 - 2027-01-01: lang file is hand-written; data generation starts with the first generated content (E2).
 - 2027-01-01: removing a village drops it from the index and keeps its file.
 - 2027-01-01 (owner): no external dependencies in the mod; write our own where needed. JUnit is test-only.

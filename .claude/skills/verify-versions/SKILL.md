@@ -9,3 +9,4 @@ description: Use before marking a task or story Done: build and test both Minecr
 
 Gradle itself runs on Java 25 (`gradle/gradle-daemon-jvm.properties`).
 4. Persistence across a restart: `python3 tools/restart_check.py <v> "villagesim village create X" "villagesim village list"`, then run it again with only the list command.
+5. Debug view, when drawing changed: `python3 tools/view_check.py <v> out.png` and look at the picture (needs an unlocked screen).

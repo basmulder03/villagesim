@@ -8,3 +8,6 @@ Checked 2027-01-01. The "latest" docs describe 26.1, not 26.3.
 - Loading saved data: both versions return null for an unparsable file. Never computeIfAbsent over an existing file; read with get and leave it alone (village/data/TagData).
 - Only TagData and GameTests differ for storage; `ResourceLocation` -> `Identifier` is a Stonecutter replacement in build.gradle.kts (>=1.21.11).
 - 26.3: DeferredHolder.getKey() is deprecated; command permission is Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).
+- Debug view: 26.3 draws with net.minecraft.gizmos from ClientTickEvent.Post; 1.21.1 uses RenderLevelStageEvent. New systems add a layer with `DebugLayers.register` (server side only). Verified on screen 2027-01-01.
+- Dev server for a real client needs online-mode=false and white-list=false (26.3 whitelists by default); tools/devserver.py does this.
+- 26.3 deprecates FriendlyByteBuf.readEnum/writeEnum.

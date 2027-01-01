@@ -34,6 +34,8 @@ public final class GameTests {
             DeferredRegister.create(Registries.TEST_FUNCTION, VillageSim.MOD_ID);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> VILLAGE_STORED =
             FUNCTIONS.register("village_stored", () -> VillageTests::villageIsStoredAndRemoved);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> VILLAGE_LAYER =
+            FUNCTIONS.register("village_layer", () -> VillageTests::villageLayerLabelsNearbyVillages);
 
     public static void register(IEventBus modBus) {
         FUNCTIONS.register(modBus);
@@ -44,6 +46,7 @@ public final class GameTests {
         Holder<TestEnvironmentDefinition<?>> environment =
                 event.registerEnvironment(Identifier.fromNamespaceAndPath(VillageSim.MOD_ID, "default"));
         add(event, environment, VILLAGE_STORED);
+        add(event, environment, VILLAGE_LAYER);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment,
@@ -60,6 +63,11 @@ public final class GameTests {
     @GameTest(template = "empty")
     public static void villageStored(GameTestHelper helper) {
         VillageTests.villageIsStoredAndRemoved(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void villageLayer(GameTestHelper helper) {
+        VillageTests.villageLayerLabelsNearbyVillages(helper);
     }
     //?}
 }
