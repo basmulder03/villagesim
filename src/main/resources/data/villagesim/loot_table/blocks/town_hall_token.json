@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "villagesim:town_hall"
+          "name": "villagesim:town_hall_token"
         }
       ],
       "conditions": [

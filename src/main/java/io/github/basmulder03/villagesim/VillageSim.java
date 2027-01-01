@@ -1,14 +1,17 @@
 package io.github.basmulder03.villagesim;
 
 import io.github.basmulder03.villagesim.command.VillageSimCommand;
+import io.github.basmulder03.villagesim.building.BuildingService;
+import io.github.basmulder03.villagesim.building.Requirements;
+import io.github.basmulder03.villagesim.building.TokenEvents;
 import io.github.basmulder03.villagesim.config.ServerConfig;
+import io.github.basmulder03.villagesim.debug.BuildingLayer;
 import io.github.basmulder03.villagesim.debug.DebugLayers;
 import io.github.basmulder03.villagesim.debug.VillageLayer;
 import io.github.basmulder03.villagesim.debug.VillagerLayer;
 import io.github.basmulder03.villagesim.gametest.GameTests;
 import io.github.basmulder03.villagesim.registry.ModBlocks;
 import io.github.basmulder03.villagesim.registry.ModEntities;
-import io.github.basmulder03.villagesim.village.TownHallEvents;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerConversion;
 import io.github.basmulder03.villagesim.wardrobe.Wardrobes;
@@ -31,13 +34,16 @@ public final class VillageSim {
         //?}
         ModEntities.register(modBus);
         ModBlocks.register(modBus);
-        NeoForge.EVENT_BUS.addListener(TownHallEvents::onPlace);
-        NeoForge.EVENT_BUS.addListener(TownHallEvents::onBreak);
+        NeoForge.EVENT_BUS.addListener(TokenEvents::onPlace);
+        NeoForge.EVENT_BUS.addListener(TokenEvents::onBreak);
+        NeoForge.EVENT_BUS.addListener(BuildingService::tick);
+        NeoForge.EVENT_BUS.addListener(Requirements.DATA::register);
+        DebugLayers.register("buildings", BuildingLayer::shapes);
         NeoForge.EVENT_BUS.addListener(VillageStore::reset);
         NeoForge.EVENT_BUS.addListener(VillagerConversion::onJoin);
         NeoForge.EVENT_BUS.addListener(VillagerConversion::onTick);
         NeoForge.EVENT_BUS.addListener(VillagerConversion::onStopped);
-        NeoForge.EVENT_BUS.addListener(Wardrobes::register);
+        NeoForge.EVENT_BUS.addListener(Wardrobes.DATA::register);
         DebugLayers.register("villagers", VillagerLayer::shapes);
         GameTests.register(modBus);
         NeoForge.EVENT_BUS.addListener(VillageSimCommand::register);

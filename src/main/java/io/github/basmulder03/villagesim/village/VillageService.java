@@ -20,7 +20,7 @@ public final class VillageService {
     }
 
     /**
-     * A town hall was placed. Inside a village the player belongs to, it moves the village's center there; on free land
+     * A town hall token was accepted. Inside a village the player belongs to, it moves the village's center there; on free land
      * it founds a village owned by the player.
      */
     public static Result placeTownHall(ServerLevel level, BlockPos pos, UUID player, boolean operator) {

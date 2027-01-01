@@ -20,3 +20,5 @@ Checked 2027-01-01. The "latest" docs describe 26.1, not 26.3.
 - Block data: add to BLOCKS in tools/gen_data.py; per-version formats (recipes) go to versions/<v>/src/generated.
 - Break event: BreakBlockEvent on 26.3, BlockEvent.BreakEvent on 1.21.1. FakePlayerFactory drives place/break/command GameTests.
 - Client checks: view_check.py uses a fresh `view-check` world and ops Dev (debug layers are operator only).
+- Owner decision (2027-01-01): every building, town hall included, is registered by a token on the wall beside a door (not TekTopia's item frame). New type: BuildingType + data/villagesim/building/<id>.json + TOKENS in tools/gen_data.py + lang.
+- A block diagonal from another gets no neighbour update; tokens only fall with their wall, a missing door turns them red.

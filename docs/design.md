@@ -22,7 +22,7 @@ A NeoForge mod that replaces vanilla villagers with working villagers who run th
 
 ### Jobs (TekTopia)
 
-Profession tokens assign jobs, and villagers level up by working. Structure tokens turn a player-built room into a home, workshop or storage, and the mod checks its requirements.
+Profession tokens assign jobs, and villagers level up by working. Structure tokens turn a player-built room into a town hall, home, workshop or storage: the token hangs on the wall beside the room's door (no item frame), and the mod checks the requirements of that type.
 
 ### Building
 

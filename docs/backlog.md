@@ -67,7 +67,9 @@ Release 1 (R1) is a small but complete village: farmer, lumberjack, miner, cook,
 ### E3 Buildings and jobs
 
 - [ ] **3.1 As a player, I can mark a room with a structure token.**
+  - The token hangs flat on a wall beside a door (no item frame); the room behind that door is checked
   - Room detection, requirement rules in data files, errors shown in red
+  - Replaces the town hall block of 2.3: the town hall is registered with a token too
 - [ ] **3.2 As a player, I see that a building is recognised.**
   - Outline sweep, see-through walls, highlighted beds and work stations
 - [ ] **3.3 As a player, I can assign jobs with profession tokens.**

@@ -8,6 +8,7 @@ public final class ServerConfig {
     public static final ModConfigSpec.BooleanValue CONVERT_VANILLA_VILLAGERS;
 
     public static final ModConfigSpec.IntValue CLAIM_RADIUS;
+    public static final ModConfigSpec.IntValue MAX_ROOM_SIZE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -17,6 +18,9 @@ public final class ServerConfig {
         CLAIM_RADIUS = builder
                 .comment("Chunks claimed in every direction around a new town hall.")
                 .defineInRange("claimRadius", 2, 0, 16);
+        MAX_ROOM_SIZE = builder
+                .comment("Largest free space, in blocks, that still counts as one closed room.")
+                .defineInRange("maxRoomSize", 4096, 16, 32768);
         SPEC = builder.build();
     }
 
