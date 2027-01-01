@@ -13,11 +13,11 @@ Status: in progress (plan approved 2027-01-01).
 | 1.1b | Gradle, NeoForge and Stonecutter setup; 1.21.1 builds | Done |
 | 1.1c | Version-specific source handling and run configurations | Done |
 | 1.1d | Port to 26.3; write commands into verify-versions skill | Done |
-| **1.2** | **Every pull request is checked automatically** | To do (needs a remote) |
-| 1.2a | CI build matrix | To do |
-| 1.2b | Unit tests | To do |
-| 1.2c | GameTest run on both versions | To do |
-| 1.2d | Jar artifacts | To do |
+| **1.2** | **Every pull request is checked automatically** | Blocked (needs a GitHub remote) |
+| 1.2a | CI build matrix | Blocked |
+| 1.2b | Unit tests | Blocked |
+| 1.2c | GameTest run on both versions | Blocked |
+| 1.2d | Jar artifacts | Blocked |
 | **1.3** | **Village data survives restarts and upgrades** | Done |
 | 1.3a | Per-village saved data | Done |
 | 1.3b | Schema version and migrations, with unit tests | Done |
@@ -62,8 +62,12 @@ root (mod class), `village` (domain, plain Java where possible), `village.data` 
 - 2027-01-01: the two original files in `docs/` stay untouched and uncommitted; the exports are the working copies.
 
 ## Blockers (questions for the owner)
+The workflow `.github/workflows/build.yml` is written and its commands pass on a clean local clone; it has never run on GitHub.
+
 1. May a GitHub repository be created for CI, private or public? Pushing is needed for 1.2 to be Done.
 
 ## Sources
+- Action versions: GitHub releases API for actions/checkout (v7.0.1), setup-java (v6.3.0), upload-artifact (v7.0.2)
+- API signatures: decompiled sources in versions/*/build/moddev/artifacts
 - https://codeberg.org/stonecutter/stonecutter (README and test projects, commit 5908883)
 See `docs/memory/toolchain.md` and `docs/memory/neoforge-differences.md`.
