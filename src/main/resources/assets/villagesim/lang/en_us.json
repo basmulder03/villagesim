@@ -1,4 +1,7 @@
 {
+  "entity.villagesim.villager": "Villager",
+  "commands.villagesim.action.unknown": "There is no action %s",
+  "commands.villagesim.action.done": "%s villager(s) changed action",
   "commands.villagesim.created": "Created village %s at %s",
   "commands.villagesim.count": "Villages in this dimension: %s",
   "commands.villagesim.entry": "%s at %s (%s)",

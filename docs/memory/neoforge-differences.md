@@ -14,3 +14,4 @@ Checked 2027-01-01. The "latest" docs describe 26.1, not 26.3.
 - The 26.x world upgrade deletes DIM1/data and DIM-1/data and does not move mod files. Keep mod saved data in the world's root data folder, dimension stored in the record (verified by tools/persistence_check.py, 2027-01-01).
 - Saved data must tell "missing" from "unreadable" before writing an aggregate file (index), or a damaged file gets overwritten.
 - Unit tests cannot load `net.minecraft.world.level.Level` (needs the mod loader); build the ResourceKey instead.
+- Entities: 26.3 uses ValueInput/ValueOutput, EntitySpawnReason, EntityTypes, npc.villager.Villager, render states; config type SERVER is SYNCED. Animation stays shared (animation/Poses), models and renderers are per-version shells (client/).

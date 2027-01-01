@@ -6,7 +6,12 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.basmulder03.villagesim.debug.DebugLayers;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
+import io.github.basmulder03.villagesim.villager.VillagerAction;
+import io.github.basmulder03.villagesim.villager.VillagerEntity;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -14,6 +19,7 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /** Operator commands: {@code /villagesim village create|list|remove} and {@code /villagesim debug <layer>}. */
@@ -34,11 +40,36 @@ public final class VillageSimCommand {
                         .then(Commands.literal("remove")
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(VillageSimCommand::remove))))
+                .then(Commands.literal("action")
+                        .then(Commands.argument("action", StringArgumentType.word())
+                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                        Arrays.stream(VillagerAction.values())
+                                                .map(value -> value.name().toLowerCase(Locale.ROOT)), builder))
+                                .executes(VillageSimCommand::action)))
                 .then(Commands.literal("debug")
                         .then(Commands.argument("layer", StringArgumentType.word())
                                 .suggests((context, builder) ->
                                         SharedSuggestionProvider.suggest(DebugLayers.names(), builder))
                                 .executes(VillageSimCommand::debug))));
+    }
+
+    /** Development aid: makes the nearest villager within 8 blocks do something, to look at the animation. */
+    private static int action(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        String wanted = StringArgumentType.getString(context, "action").toUpperCase(Locale.ROOT);
+        Optional<VillagerAction> action = Arrays.stream(VillagerAction.values())
+                .filter(value -> value.name().equals(wanted)).findFirst();
+        if (action.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.villagesim.action.unknown", wanted));
+            return 0;
+        }
+        Optional<VillagerEntity> nearest = source.getLevel()
+                .getEntitiesOfClass(VillagerEntity.class, AABB.ofSize(source.getPosition(), 16, 16, 16)).stream()
+                .min(Comparator.comparingDouble(villager -> villager.distanceToSqr(source.getPosition())));
+        nearest.ifPresent(villager -> villager.perform(action.get(), 1200));
+        source.sendSuccess(() -> Component.translatable("commands.villagesim.action.done",
+                nearest.isPresent() ? 1 : 0), false);
+        return nearest.isPresent() ? 1 : 0;
     }
 
     /** Operators only. Also checked while a debug layer is on, so a demoted operator stops receiving it. */
