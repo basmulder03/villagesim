@@ -1,7 +1,6 @@
 package io.github.basmulder03.villagesim.debug;
 
 import io.github.basmulder03.villagesim.village.Village;
-import io.github.basmulder03.villagesim.village.data.VillageFormat;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
-/** Shows each nearby village: the chunk around its center, the center block, and its name and schema version. */
+/** Shows each nearby village: the chunk around its center, the center block, and its name and short id. */
 public final class VillageLayer {
     private static final double RANGE = 256;
     private static final int BOUNDS = 0xFF33DDFF;
@@ -38,9 +37,8 @@ public final class VillageLayer {
                     CENTER));
             shapes.add(DebugShape.line(Vec3.atBottomCenterOf(center).add(0, 1, 0),
                     Vec3.atBottomCenterOf(center).add(0, 3.5, 0), CENTER));
-            shapes.add(DebugShape.label(Vec3.atBottomCenterOf(center).add(0, 4, 0), "%s (v%d, %s)".formatted(
-                    village.name(), VillageFormat.MIGRATIONS.currentVersion(),
-                    village.id().toString().substring(0, 8)), CENTER));
+            shapes.add(DebugShape.label(Vec3.atBottomCenterOf(center).add(0, 4, 0), "%s (%s)".formatted(
+                    village.name(), village.id().toString().substring(0, 8)), CENTER));
         }
         return shapes;
     }

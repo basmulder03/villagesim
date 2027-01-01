@@ -51,6 +51,7 @@ root (mod class), `village` (domain, plain Java where possible), `village.data` 
 6. Resolved: ModDevGradle 2.0.152 builds 26.3.
 
 ## Decisions
+- 2027-01-01 (after review): village files live in the world's root data folder and record their dimension, because the 26.3 world upgrade deletes the old Nether and End data folders. An unreadable index blocks changes instead of being overwritten.
 - 2027-01-01: debug view: `/villagesim debug <layer>` toggles per player (operator); server collects shapes every 10 ticks only for layers someone switched on; the mod is required on the client.
 - 2027-01-01: lang file is hand-written; data generation starts with the first generated content (E2).
 - 2027-01-01: removing a village drops it from the index and keeps its file.
@@ -71,3 +72,13 @@ The workflow `.github/workflows/build.yml` is written and its commands pass on a
 - API signatures: decompiled sources in versions/*/build/moddev/artifacts
 - https://codeberg.org/stonecutter/stonecutter (README and test projects, commit 5908883)
 See `docs/memory/toolchain.md` and `docs/memory/neoforge-differences.md`.
+
+## Report (2027-01-01)
+
+**Works, on 1.21.1 and 26.3:** one codebase, a jar per version; per-village saved data with schema versions, surviving restarts and the 1.21.1 to 26.3 world upgrade; `/villagesim village create|list|remove`; `/villagesim debug village` drawing boxes, lines and labels in the client.
+
+**Run:** `./gradlew :<version>:runClient` or `runServer`; jars via `./gradlew build` in `versions/<version>/build/libs/`. Tests and checks: `.claude/skills/verify-versions/SKILL.md`.
+
+**Untested:** the CI workflow on GitHub; a real (not dev-run) server install; more than one player; a client upgrade of a singleplayer world; the debug view at village counts beyond one.
+
+**Known limits:** the debug layer decodes every village twice a second per watching player (fine for debugging; cache before E2 code reads villages each tick).

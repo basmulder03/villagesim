@@ -8,5 +8,5 @@ description: Use before marking a task or story Done: build and test both Minecr
 3. Dedicated server: `timeout 300 ./gradlew :<v>:runServer`, then check `run/<v>/server/logs/latest.log` for `Done (`. Dev runs skip the EULA, so the server keeps running: stop it by PID.
 
 Gradle itself runs on Java 25 (`gradle/gradle-daemon-jvm.properties`).
-4. Persistence across a restart: `python3 tools/restart_check.py <v> "villagesim village create X" "villagesim village list"`, then run it again with only the list command.
+4. Saved data changed: `python3 tools/persistence_check.py` (restart, 1.21.1 to 26.3 world upgrade, damaged index).
 5. Debug view, when drawing changed: `python3 tools/view_check.py <v> out.png` and look at the picture (needs an unlocked screen).

@@ -11,3 +11,6 @@ Checked 2027-01-01. The "latest" docs describe 26.1, not 26.3.
 - Debug view: 26.3 draws with net.minecraft.gizmos from ClientTickEvent.Post; 1.21.1 uses RenderLevelStageEvent. New systems add a layer with `DebugLayers.register` (server side only). Verified on screen 2027-01-01.
 - Dev server for a real client needs online-mode=false and white-list=false (26.3 whitelists by default); tools/devserver.py does this.
 - 26.3 deprecates FriendlyByteBuf.readEnum/writeEnum.
+- The 26.x world upgrade deletes DIM1/data and DIM-1/data and does not move mod files. Keep mod saved data in the world's root data folder, dimension stored in the record (verified by tools/persistence_check.py, 2027-01-01).
+- Saved data must tell "missing" from "unreadable" before writing an aggregate file (index), or a damaged file gets overwritten.
+- Unit tests cannot load `net.minecraft.world.level.Level` (needs the mod loader); build the ResourceKey instead.

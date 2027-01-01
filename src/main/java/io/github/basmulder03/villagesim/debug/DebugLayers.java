@@ -1,5 +1,6 @@
 package io.github.basmulder03.villagesim.debug;
 
+import io.github.basmulder03.villagesim.command.VillageSimCommand;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -58,7 +59,14 @@ public final class DebugLayers {
         }
         for (ServerLevel level : event.getServer().getAllLevels()) {
             for (ServerPlayer player : level.players()) {
-                for (String name : ENABLED.getOrDefault(player.getUUID(), Set.of())) {
+                Set<String> enabled = ENABLED.getOrDefault(player.getUUID(), Set.of());
+                if (!enabled.isEmpty() && !VillageSimCommand.allowed(player.createCommandSourceStack())) {
+                    enabled.forEach(name -> PacketDistributor.sendToPlayer(player,
+                            new DebugShapesPayload(name, List.of())));
+                    ENABLED.remove(player.getUUID());
+                    continue;
+                }
+                for (String name : enabled) {
                     PacketDistributor.sendToPlayer(player,
                             new DebugShapesPayload(name, LAYERS.get(name).apply(level, player)));
                 }

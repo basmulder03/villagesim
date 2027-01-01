@@ -3,6 +3,10 @@
   "commands.villagesim.count": "Villages in this dimension: %s",
   "commands.villagesim.entry": "%s at %s (%s)",
   "commands.villagesim.removed": "Removed %s village(s) named %s",
+  "commands.villagesim.name_too_long": "A village name has at most %s characters",
+  "commands.villagesim.index_unreadable": "The village list cannot be read, so nothing is changed. Check the server log and restore data/villagesim*",
+  "commands.villagesim.unreadable": "%s village(s) cannot be read; see the server log",
+  "commands.villagesim.ambiguous": "%s villages match %s; remove by id (first 8 characters)",
   "commands.villagesim.debug.on": "Debug layer %s is on",
   "commands.villagesim.debug.off": "Debug layer %s is off",
   "commands.villagesim.debug.unknown": "There is no debug layer %s"

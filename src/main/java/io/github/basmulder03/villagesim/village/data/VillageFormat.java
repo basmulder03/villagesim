@@ -21,6 +21,10 @@ public final class VillageFormat {
 
     /** Never throws: unreadable data gives empty, so the caller can leave the file alone. */
     public static Optional<Village> read(CompoundTag tag) {
-        return MIGRATIONS.upgrade(tag).flatMap(upgraded -> Village.CODEC.parse(NbtOps.INSTANCE, upgraded).result());
+        try {
+            return MIGRATIONS.upgrade(tag).flatMap(upgraded -> Village.CODEC.parse(NbtOps.INSTANCE, upgraded).result());
+        } catch (RuntimeException e) {
+            return Optional.empty(); // a migration step met data it did not expect
+        }
     }
 }

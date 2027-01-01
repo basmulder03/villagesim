@@ -7,6 +7,7 @@ import io.github.basmulder03.villagesim.debug.DebugLayers;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -17,16 +18,14 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /** Operator commands: {@code /villagesim village create|list|remove} and {@code /villagesim debug <layer>}. */
 public final class VillageSimCommand {
+    private static final int MAX_NAME = 64;
+
     private VillageSimCommand() {
     }
 
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("villagesim")
-                //? if >=26.1 {
-                /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                *///?} else {
-                .requires(source -> source.hasPermission(2))
-                //?}
+                .requires(VillageSimCommand::allowed)
                 .then(Commands.literal("village")
                         .then(Commands.literal("create")
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
@@ -40,6 +39,15 @@ public final class VillageSimCommand {
                                 .suggests((context, builder) ->
                                         SharedSuggestionProvider.suggest(DebugLayers.names(), builder))
                                 .executes(VillageSimCommand::debug))));
+    }
+
+    /** Operators only. Also checked while a debug layer is on, so a demoted operator stops receiving it. */
+    public static boolean allowed(CommandSourceStack source) {
+        //? if >=26.1 {
+        /*return Commands.LEVEL_GAMEMASTERS.check(source.permissions());
+        *///?} else {
+        return source.hasPermission(2);
+        //?}
     }
 
     private static int debug(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -58,8 +66,18 @@ public final class VillageSimCommand {
 
     private static int create(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        Village village = VillageStore.create(source.getLevel(), StringArgumentType.getString(context, "name"),
+        String name = StringArgumentType.getString(context, "name");
+        if (name.length() > MAX_NAME) {
+            source.sendFailure(Component.translatable("commands.villagesim.name_too_long", MAX_NAME));
+            return 0;
+        }
+        Optional<Village> created = VillageStore.create(source.getLevel(), name,
                 BlockPos.containing(source.getPosition()));
+        if (created.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.villagesim.index_unreadable"));
+            return 0;
+        }
+        Village village = created.get();
         source.sendSuccess(() -> Component.translatable("commands.villagesim.created",
                 village.name(), village.center().toShortString()), true);
         return 1;
@@ -67,21 +85,36 @@ public final class VillageSimCommand {
 
     private static int list(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
+        Optional<Long> unreadable = VillageStore.unreadable(source.getServer());
+        if (unreadable.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.villagesim.index_unreadable"));
+            return 0;
+        }
         List<Village> villages = VillageStore.all(source.getLevel());
         source.sendSuccess(() -> Component.translatable("commands.villagesim.count", villages.size()), false);
         villages.forEach(village -> source.sendSuccess(() -> Component.translatable("commands.villagesim.entry",
                 village.name(), village.center().toShortString(), village.id().toString()), false));
+        if (unreadable.get() > 0) {
+            source.sendFailure(Component.translatable("commands.villagesim.unreadable", unreadable.get()));
+        }
         return villages.size();
     }
 
+    /** Accepts a name, or the start of an id (at least 8 characters) when names are shared. */
     private static int remove(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        String name = StringArgumentType.getString(context, "name");
-        long removed = VillageStore.all(source.getLevel()).stream()
-                .filter(village -> village.name().equals(name))
-                .filter(village -> VillageStore.remove(source.getLevel(), village.id()))
-                .count();
-        source.sendSuccess(() -> Component.translatable("commands.villagesim.removed", removed, name), true);
-        return (int) removed;
+        String wanted = StringArgumentType.getString(context, "name");
+        List<Village> matches = VillageStore.all(source.getLevel()).stream()
+                .filter(village -> village.name().equals(wanted)
+                        || wanted.length() >= 8 && village.id().toString().startsWith(wanted))
+                .toList();
+        if (matches.size() > 1) {
+            source.sendFailure(Component.translatable("commands.villagesim.ambiguous", matches.size(), wanted));
+            return 0;
+        }
+        int removed = matches.size() == 1
+                && VillageStore.remove(source.getServer(), matches.get(0).id()) ? 1 : 0;
+        source.sendSuccess(() -> Component.translatable("commands.villagesim.removed", removed, wanted), true);
+        return removed;
     }
 }
