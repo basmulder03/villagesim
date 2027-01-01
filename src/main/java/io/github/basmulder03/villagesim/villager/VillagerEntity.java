@@ -288,6 +288,10 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         return inventory;
     }
 
+    public java.util.List<BlockPos> route() {
+        return work == null ? java.util.List.of() : work.route();
+    }
+
     public Optional<Task> task() {
         return work == null ? Optional.empty() : work.task();
     }
