@@ -1,4 +1,4 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, shutil, signal, subprocess, sys, time
@@ -87,7 +87,23 @@ def jobs_scene(run):
     run("tp Dev 8 141.5 1.5 facing 8 140.8 8")
 
 
-SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene}
+def accessories_scene(run):
+    """Close up, two rows of villagers wearing different glasses and jewellery."""
+    clear_villagers(run)
+    run("kill @e[type=minecraft:item_frame]")
+    base = "skin=fair_female;hair=bun_brown;top=tunic_green;legs=trousers_brown;shoes=shoes_black;"
+    extras = ["glasses=square_black;earrings=hoop_gold;wrist=watch_round_silver;pendant=ruby",
+              "glasses=round_gold;earrings=drop_silver;wrist=cuff_gold;pendant=heart",
+              "glasses=cateye_red;earrings=tassel_red;wrist=beads_red;pendant=key",
+              "glasses=monocle_gold;earrings=pearl_gold;wrist=watch_square_gold;pendant=locket",
+              "glasses=halfmoon_silver;earrings=stud_gold;wrist=leather_leather;pendant=coin"]
+    for index, extra in enumerate(extras):
+        run(f"summon villagesim:villager {10.4 - index * 1.15} 140 8 "
+            f"{{NoAI:1b,Rotation:[{150 + index * 15}f,0f],female:1b,outfit:\"{base}{extra}\"}}")
+    run("tp Dev 8 140.9 5.2 facing 8 141.1 8")
+
+
+SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
 
 
 def locked():

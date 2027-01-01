@@ -1,6 +1,9 @@
 {
   "chances": {
-    "glasses": 0.15,
+    "glasses": 0.2,
+    "earrings": 0.3,
+    "pendant": 0.2,
+    "wrist": 0.35,
     "hat": 1.0
   },
   "slots": {
@@ -167,13 +170,137 @@
     ],
     "glasses": [
       {
-        "name": "round"
+        "name": "square_black"
       },
       {
-        "name": "square"
+        "name": "square_tortoise"
       },
       {
-        "name": "monocle"
+        "name": "round_gold"
+      },
+      {
+        "name": "round_silver"
+      },
+      {
+        "name": "halfmoon_silver"
+      },
+      {
+        "name": "halfmoon_gold"
+      },
+      {
+        "name": "cateye_red"
+      },
+      {
+        "name": "cateye_black"
+      },
+      {
+        "name": "shades_ink"
+      },
+      {
+        "name": "monocle_gold"
+      }
+    ],
+    "earrings": [
+      {
+        "name": "stud_gold",
+        "sex": "female"
+      },
+      {
+        "name": "stud_silver",
+        "sex": "female"
+      },
+      {
+        "name": "hoop_gold",
+        "sex": "female"
+      },
+      {
+        "name": "hoop_silver",
+        "sex": "female"
+      },
+      {
+        "name": "drop_gold",
+        "sex": "female"
+      },
+      {
+        "name": "drop_silver",
+        "sex": "female"
+      },
+      {
+        "name": "tassel_red",
+        "sex": "female"
+      },
+      {
+        "name": "tassel_emerald",
+        "sex": "female"
+      },
+      {
+        "name": "pearl_gold",
+        "sex": "female"
+      },
+      {
+        "name": "pearl_silver",
+        "sex": "female"
+      }
+    ],
+    "pendant": [
+      {
+        "name": "ruby"
+      },
+      {
+        "name": "sapphire"
+      },
+      {
+        "name": "emerald"
+      },
+      {
+        "name": "heart"
+      },
+      {
+        "name": "coin"
+      },
+      {
+        "name": "key"
+      },
+      {
+        "name": "locket"
+      }
+    ],
+    "wrist": [
+      {
+        "name": "cuff_gold"
+      },
+      {
+        "name": "cuff_silver"
+      },
+      {
+        "name": "bangle_gold"
+      },
+      {
+        "name": "bangle_copper"
+      },
+      {
+        "name": "double_silver"
+      },
+      {
+        "name": "leather_leather"
+      },
+      {
+        "name": "beads_red"
+      },
+      {
+        "name": "beads_emerald"
+      },
+      {
+        "name": "watch_round_gold"
+      },
+      {
+        "name": "watch_round_silver"
+      },
+      {
+        "name": "watch_square_silver"
+      },
+      {
+        "name": "watch_square_gold"
       }
     ]
   }

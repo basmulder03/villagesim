@@ -10,8 +10,11 @@ import io.github.basmulder03.villagesim.animation.Poses;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class WardrobeTest {
@@ -23,10 +26,28 @@ class WardrobeTest {
     }
 
     @Test
-    void everyListedPieceHasATexture() throws IOException {
+    void everyListedPieceHasATextureOrAShape() throws IOException {
+        Set<String> shaped = new HashSet<>();
+        Set<String> materials = new HashSet<>();
+        try (var reader = new InputStreamReader(Objects.requireNonNull(
+                WardrobeTest.class.getResourceAsStream("/assets/villagesim/accessories.json")))) {
+            var root = JsonParser.parseReader(reader).getAsJsonObject();
+            root.getAsJsonArray("materials").forEach(material -> materials.add(material.getAsString()));
+            root.getAsJsonArray("pieces").forEach(element -> {
+                var piece = element.getAsJsonObject();
+                shaped.add(piece.get("slot").getAsString() + "/" + piece.get("name").getAsString());
+                piece.getAsJsonArray("boxes").forEach(box -> assertTrue(
+                        materials.contains(box.getAsJsonArray().get(6).getAsString()), "unknown material " + box));
+            });
+        }
         bundled().slots().forEach((slot, pieces) -> pieces.forEach(piece -> {
-            String path = "/assets/villagesim/textures/entity/villager/" + slot + "/" + piece.name() + ".png";
-            assertTrue(WardrobeTest.class.getResource(path) != null, "missing " + path);
+            String path = slot + "/" + piece.name();
+            if (Slot.valueOf(slot.toUpperCase(Locale.ROOT)).isShaped()) {
+                assertTrue(shaped.contains(path), "no shape for " + path);
+            } else {
+                assertTrue(WardrobeTest.class.getResource("/assets/villagesim/textures/entity/villager/" + path
+                        + ".png") != null, "no texture for " + path);
+            }
         }));
     }
 

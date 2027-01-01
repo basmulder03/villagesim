@@ -3,14 +3,16 @@
 Usage: python3 tools/gen_textures.py  (needs Pillow). The box layout matches client/VillagerParts."""
 import json, pathlib, random, shutil, zlib
 from PIL import Image
+import accessories
 
 OUT = pathlib.Path("src/main/resources/assets/villagesim/textures/entity/villager")
 WARDROBE = pathlib.Path("src/main/resources/data/villagesim/wardrobe/default.json")
+SHAPES = pathlib.Path("src/main/resources/assets/villagesim/accessories.json")
 
 HEAD, NOSE, BODY, LEG, ARM = (0, 0, 8, 10, 8), (32, 0, 2, 4, 2), (16, 20, 8, 12, 6), (0, 20, 4, 12, 4), \
     (44, 20, 4, 12, 4)
 BACK_HAIR, SKIRT, HAT, BRIM = (0, 40, 8, 11, 1), (24, 40, 9, 8, 7), (0, 56, 8, 10, 8), (0, 76, 10, 1, 10)
-FACE, LID = (40, 56), (58, 56)  # flat pieces: the front face starts at the texture offset
+LID = (58, 56)  # a flat piece: the front face starts at the texture offset
 SIDES = ("front", "back", "left", "right")
 
 SKINS = {"fair": (212, 170, 136), "tan": (186, 138, 102), "brown": (140, 98, 70)}
@@ -69,6 +71,8 @@ def skin(tone, female, sheet):
         sheet.face(HEAD, "front", 7, 4, 1, 1, (60, 40, 30), 0)
     sheet.face(HEAD, "front", 2, 8, 4, 1, (168, 92, 84) if female else (140, 90, 76), 0)
     sheet.rect(*LID, 2, 1, darker, 0)  # closed eyelids
+    for x, colour in enumerate(accessories.MATERIALS.values()):  # what glasses and jewellery are made of
+        sheet.rect(2 * x, accessories.SWATCH_ROW - 1, 2, 2, colour, 0)
 
 
 def hair(style, colour, sheet):
@@ -150,24 +154,6 @@ def apron(colour, sheet):
     sleeves(c, sheet, 5)
 
 
-def glasses(style, sheet):
-    u, v = FACE
-    frame = {"round": (52, 40, 30), "square": (168, 170, 180), "monocle": (196, 164, 72)}[style]
-    for x in (1, 5) if style != "monocle" else (5,):
-        if style == "round":
-            pixels = [(0, 3), (1, 3), (-1, 4), (2, 4), (0, 5), (1, 5)]
-        else:
-            pixels = [(i, 3) for i in range(-1, 3)] + [(i, 5) for i in range(-1, 3)] + [(-1, 4), (2, 4)]
-        for dx, dy in pixels:
-            if 0 <= x + dx < 8:
-                sheet.rect(u + x + dx, v + dy, 1, 1, frame, 0)
-    if style == "monocle":
-        for dy in (6, 7, 8):
-            sheet.rect(u + 7, v + dy, 1, 1, frame, 0)
-    else:
-        sheet.rect(u + 3, v + 4, 2, 1, frame, 0)
-
-
 def straw_hat(_, sheet):
     straw = (208, 176, 98)
     sheet.box(HAT, straw, names={"top"})
@@ -202,9 +188,11 @@ def pieces():
         yield "hat", f"cap_{colour}", None, lambda s, c=colour: cap(c, s)
     for colour in LEATHER:
         yield "shoes", f"shoes_{colour}", None, lambda s, c=colour: shoes(c, s)
-    for style in ("round", "square", "monocle"):
-        yield "glasses", style, None, lambda s, st=style: glasses(st, s)
     yield "hat", "straw", None, lambda s: straw_hat(None, s)
+
+
+# How often the extras are worn.
+CHANCES = {"glasses": 0.2, "earrings": 0.3, "pendant": 0.2, "wrist": 0.35}
 
 
 # Job theme -> the start of the names it wears, per clothing slot. Each job reads by its colours and hat.
@@ -229,11 +217,17 @@ if __name__ == "__main__":
         (OUT / slot).mkdir(parents=True, exist_ok=True)
         sheet.image.save(OUT / slot / f"{name}.png")
         slots.setdefault(slot, []).append({"name": name} | ({"sex": sex} if sex else {}))
+    shapes = []
+    for slot, name, sex, anchor, boxes in accessories.catalogue():
+        slots.setdefault(slot, []).append({"name": name} | ({"sex": sex} if sex else {}))
+        shapes.append({"slot": slot, "name": name, "anchor": anchor, "boxes": boxes})
+    SHAPES.write_text(json.dumps({"materials": list(accessories.MATERIALS), "swatch_row": accessories.SWATCH_ROW,
+                                  "pieces": shapes}, separators=(",", ":")) + "\n")
     WARDROBE.parent.mkdir(parents=True, exist_ok=True)
-    WARDROBE.write_text(json.dumps({"chances": {"glasses": 0.15, "hat": 0.25}, "slots": slots}, indent=2) + "\n")
+    WARDROBE.write_text(json.dumps({"chances": CHANCES | {"hat": 0.25}, "slots": slots}, indent=2) + "\n")
     for theme, wanted in JOB_CLOTHES.items():
         chosen = {slot: [piece for piece in names if slot not in wanted or piece["name"].startswith(wanted[slot])]
                   for slot, names in slots.items()}
         WARDROBE.with_name(f"{theme}.json").write_text(
-            json.dumps({"chances": {"glasses": 0.15, "hat": 1.0}, "slots": chosen}, indent=2) + "\n")
+            json.dumps({"chances": CHANCES | {"hat": 1.0}, "slots": chosen}, indent=2) + "\n")
     print({slot: len(names) for slot, names in slots.items()})

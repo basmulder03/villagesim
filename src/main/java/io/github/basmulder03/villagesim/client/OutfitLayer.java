@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 
 /**
  * Draws the clothes over the skin, one pass per worn piece.
- * shortcut: up to six extra draws per villager; combine them into one texture per outfit if profiling shows it.
+ * shortcut: up to five extra draws per villager; combine them into one texture per outfit if profiling shows it.
  */
 //? if >=26.1 {
 /*final class OutfitLayer extends RenderLayer<VillagerState, VillagerModel> {
@@ -42,7 +42,7 @@ final class OutfitLayer extends RenderLayer<VillagerEntity, VillagerModel> {
         }
         int order = 1;
         for (var piece : state.outfit.pieces().entrySet()) {
-            if (piece.getKey() != Slot.SKIN) {
+            if (piece.getKey() != Slot.SKIN && !piece.getKey().isShaped()) {
                 renderColoredCutoutModel(getParentModel(), texture(piece.getKey(), piece.getValue()), poseStack,
                         collector, light, state, -1, order++);
             }
@@ -57,7 +57,7 @@ final class OutfitLayer extends RenderLayer<VillagerEntity, VillagerModel> {
         }
         Outfit outfit = villager.outfit();
         outfit.pieces().forEach((slot, piece) -> {
-            if (slot != Slot.SKIN) {
+            if (slot != Slot.SKIN && !slot.isShaped()) {
                 renderColoredCutoutModel(getParentModel(), texture(slot, piece), poseStack, buffers, light, villager,
                         -1);
             }

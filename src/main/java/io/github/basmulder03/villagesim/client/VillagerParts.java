@@ -1,6 +1,7 @@
 package io.github.basmulder03.villagesim.client;
 
 import io.github.basmulder03.villagesim.animation.Pose;
+import io.github.basmulder03.villagesim.wardrobe.Outfit;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -10,6 +11,8 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.world.entity.HumanoidArm;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * The villager's shape, shared by both versions. Everything above the hips hangs from {@code upper}, so leaning moves
@@ -17,10 +20,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
  */
 final class VillagerParts {
     private static final float HIPS = 12;
+    private static final int DOT = 1000;
     private final ModelPart upper;
     private final ModelPart head;
     private final ModelPart hair;
     private final ModelPart eyelids;
+    private final Map<String, ModelPart> accessories = new HashMap<>();
     private final ModelPart rightArm;
     private final ModelPart leftArm;
     private final ModelPart rightLeg;
@@ -35,6 +40,15 @@ final class VillagerParts {
         leftArm = upper.getChild("left_arm");
         rightLeg = root.getChild("right_leg");
         leftLeg = root.getChild("left_leg");
+        Catalogue.SHAPES.pieces().forEach(piece -> {
+            ModelPart anchor = switch (piece.anchor()) {
+                case "head" -> head;
+                case "body" -> upper.getChild("body");
+                case "right_arm" -> rightArm;
+                default -> leftArm;
+            };
+            accessories.put(piece.slot() + "/" + piece.name(), anchor.getChild(piece.slot() + "/" + piece.name()));
+        });
     }
 
     static LayerDefinition createLayer() {
@@ -49,12 +63,10 @@ final class VillagerParts {
                 PartPose.ZERO);
         head.addOrReplaceChild("hair", CubeListBuilder.create().texOffs(0, 40).addBox(-4, -7, 4, 8, 11, 1),
                 PartPose.ZERO);
-        // Flat pieces just in front of the face: lids over the eyes, then glasses drawn by their layer.
+        // Flat pieces just in front of the face, over the eyes.
         head.addOrReplaceChild("eyelids", CubeListBuilder.create()
                 .texOffs(58, 56).addBox(-3, -6, -4.02F, 2, 1, 0)
                 .texOffs(58, 56).addBox(1, -6, -4.02F, 2, 1, 0), PartPose.ZERO);
-        head.addOrReplaceChild("face", CubeListBuilder.create().texOffs(40, 56).addBox(-4, -10, -4.05F, 8, 10, 0),
-                PartPose.ZERO);
         head.addOrReplaceChild("hat",
                 CubeListBuilder.create().texOffs(0, 56).addBox(-4, -10, -4, 8, 10, 8, new CubeDeformation(0.4F)),
                 PartPose.ZERO);
@@ -72,11 +84,37 @@ final class VillagerParts {
         root.addOrReplaceChild("left_leg",
                 CubeListBuilder.create().texOffs(0, 20).mirror().addBox(-2, 0, -2, 4, 12, 4),
                 PartPose.offset(2, HIPS, 0));
+        addAccessories(mesh.getRoot().getChild("upper"));
         return LayerDefinition.create(mesh, 64, 96);
     }
 
+    /**
+     * Glasses and jewellery from {@code accessories.json} (made by tools/accessories.py): real shapes standing off the
+     * skin, measured in quarter pixels. One part per piece, shown only while worn. Each box takes its colour from one
+     * texel of the skin sheet, so they are drawn with the villager at no extra cost.
+     */
+    private static void addAccessories(PartDefinition upper) {
+        Catalogue.SHAPES.pieces().forEach(piece -> {
+            CubeListBuilder boxes = CubeListBuilder.create();
+            for (Catalogue.Box box : piece.boxes()) {
+                // The texture scale multiplies the sheet size, so offsets scale with it and the box's own size shrinks
+                // to a dot: every face samples the middle of its material's swatch.
+                int swatch = 2 * Catalogue.SHAPES.materials().indexOf(box.material()) + 1;
+                boxes.texOffs(swatch * DOT, Catalogue.SHAPES.swatchRow() * DOT)
+                        .addBox(box.x(), box.y(), box.z(), box.width(), box.height(), box.depth(),
+                                CubeDeformation.NONE, DOT, DOT);
+            }
+            PartDefinition anchor = switch (piece.anchor()) {
+                case "head" -> upper.getChild("head");
+                case "body" -> upper.getChild("body");
+                default -> upper.getChild(piece.anchor());
+            };
+            anchor.addOrReplaceChild(piece.slot() + "/" + piece.name(), boxes, PartPose.ZERO);
+        });
+    }
+
     /** @param headYaw and {@code headPitch} in degrees: where the entity looks, added to the animation. */
-    void apply(Pose pose, float headYaw, float headPitch, boolean female, boolean eyesClosed) {
+    void apply(Pose pose, float headYaw, float headPitch, boolean female, boolean eyesClosed, Outfit outfit) {
         rotate(upper, pose.body());
         upper.y = HIPS + pose.drop();
         rotate(head, pose.head());
@@ -88,6 +126,16 @@ final class VillagerParts {
         rotate(leftLeg, pose.leftLeg());
         hair.visible = female;
         eyelids.visible = eyesClosed;
+        accessories.forEach((id, part) -> {
+            int slash = id.indexOf('/');
+            part.visible = outfit.pieces().entrySet().stream().anyMatch(piece ->
+                    piece.getKey().key().equals(id.substring(0, slash))
+                            && piece.getValue().equals(id.substring(slash + 1)));
+            // Set each frame: newer versions reset parts to their initial pose, which has no scale.
+            part.xScale = 0.25F;
+            part.yScale = 0.25F;
+            part.zScale = 0.25F;
+        });
     }
 
     void translateToHand(HumanoidArm arm, PoseStack poseStack) {
