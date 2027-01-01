@@ -15,7 +15,8 @@ VERSIONS = {"1.21.1": pathlib.Path("versions/1.21.1/src/generated/resources"),
 BAD = (190, 48, 40)
 
 # building type -> the item crafted with paper
-TOKENS = {"town_hall": "minecraft:gold_ingot", "home": "#minecraft:wool", "storage": "minecraft:chest"}
+TOKENS = {"town_hall": "minecraft:gold_ingot", "home": "#minecraft:wool", "storage": "minecraft:chest",
+          "market": "minecraft:emerald"}
 # job -> the item crafted with paper
 JOBS = {"farmer": "minecraft:wooden_hoe", "lumberjack": "minecraft:wooden_axe", "cook": "minecraft:bowl",
         "courier": "minecraft:leather", "guard": "minecraft:wooden_sword",

@@ -4,7 +4,7 @@ Start a creative world with cheats, or be an operator on a server.
 
 1. **Found a village.** Build a room with a door and a light, hang a town hall token beside the door. Or `/villagesim village create <name>`.
 2. **Storage.** A room with chests and a storage token. Nothing is gathered without one.
-3. **Homes.** Rooms with beds and a home token.
+3. **Homes.** Rooms with beds and a home token. A **market** is a room with a chest, four wool and a market token.
 4. **Jobs.** Right-click a villager with a profession token: farmer, lumberjack, cook, courier, guard, builder, miner.
 5. **Watch.** `/villagesim village requests` says what is lacking. `/villagesim village treasury` shows money.
 6. **Building.** Stand where the front should be and look the way the building should go: `/villagesim village build house` (or `storehouse`), later `/villagesim village upgrade`. Hang its token when it is done.

@@ -90,7 +90,10 @@ public final class Tasks {
                 return meal;
             }
         }
-        if (duty == null || duty == JobType.GUARD) {
+        if (duty == null) {
+            return Market.shop(villager, level, here, unreachable);
+        }
+        if (duty == JobType.GUARD) {
             return Optional.empty();
         }
         // Nothing is gathered with nowhere to put it.

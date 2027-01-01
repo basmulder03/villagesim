@@ -17,3 +17,4 @@ run locally by `art/tools/gen_items.py`; background keyed out, scaled to 32x32, 
 | guard_token | prof_guard | 2000 (2026-10-09) | round gold medallion coin with a shield and a sword, blue accents in the middle |
 | builder_token | builder_token | 2000 (2027-01-01) | art/prompts/tokens_jobs.json |
 | miner_token | miner_token | 2000 (2027-01-01) | art/prompts/tokens_jobs.json |
+| market_token | market_token | 2002 (2027-01-01) | art/prompts/tokens_market.json |

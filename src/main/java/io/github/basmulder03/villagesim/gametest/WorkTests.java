@@ -2,6 +2,7 @@ package io.github.basmulder03.villagesim.gametest;
 
 import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.building.BuildingType;
+import java.util.ArrayList;
 import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.path.Routes;
@@ -281,6 +282,22 @@ final class WorkTests {
         scene.chest().setItem(20, new ItemStack(Items.APPLE, 64));
         Trade.sell(scene.level(), VillageStore.find(scene.level().getServer(), scene.village().id()).orElseThrow());
         check(scene.chest().countItem(Items.APPLE) == 64, "unmarked goods were sold");
+        // Off work with wages, a villager buys surplus at the market: price and tax to the treasury.
+        var server = scene.level().getServer();
+        Village now = VillageStore.find(server, scene.village().id()).orElseThrow();
+        BlockPos stall = scene.floor().above();
+        List<Building> buildings = new ArrayList<>(now.buildings());
+        buildings.add(new Building(BuildingType.MARKET.id(), stall, stall, stall, true));
+        VillageStore.save(server, now.withBuildings(buildings));
+        scene.chest().setItem(21, Made.mark(new ItemStack(Items.WHEAT, 64)));
+        VillagerEntity shopper = scene.worker();
+        shopper.addCoins(10);
+        long takings = VillageStore.find(server, now.id()).orElseThrow().treasury();
+        int wheat = scene.chest().countItem(Items.WHEAT);
+        Tasks.find(shopper, Set.of(), false).orElseThrow().finish().run();
+        check(shopper.coins() == 8 && VillageStore.find(server, now.id()).orElseThrow().treasury() == takings + 2
+                && scene.chest().countItem(Items.WHEAT) == wheat - 4, "the purchase does not add up");
+        check(Tasks.find(shopper, Set.of(), false).isEmpty(), "shopped twice in a day");
         scene.end();
         helper.succeed();
     }
