@@ -79,11 +79,11 @@ def jobs_scene(run):
     """One villager per job in its work clothes, each with its profession token in a frame below."""
     clear_villagers(run)
     run("kill @e[type=minecraft:item_frame]")
-    run("fill 2 140 10 14 140 10 minecraft:smooth_stone")
+    run("fill 2 140 10 14 142 10 minecraft:smooth_stone")
     for index, job in enumerate(["farmer", "lumberjack", "cook", "courier", "guard"]):
         x = 13 - index * 2.5
         run(f"summon villagesim:villager {x} 140 8 {{NoAI:1b,Rotation:[180f,0f],female:{index % 2}b,job:\"{job}\"}}")
-        run(f"summon minecraft:item_frame {int(x)} 140 9 {{Facing:2b,Item:{{id:\"villagesim:{job}_token\",count:1}}}}")
+        run(f"summon minecraft:item_frame {int(x)} 142 9 {{Facing:2b,Item:{{id:\"villagesim:{job}_token\",count:1}}}}")
     run("tp Dev 8 141.5 1.5 facing 8 140.8 8")
 
 
