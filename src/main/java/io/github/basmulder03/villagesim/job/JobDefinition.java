@@ -10,8 +10,9 @@ import io.github.basmulder03.villagesim.data.JsonData;
  * @param tool      item held while working
  * @param wardrobe  theme in {@code data/villagesim/wardrobe}
  * @param salary    coins a day at skill level 0
+ * @param strikes   whether unpaid workers stop, instead of working slower
  */
-public record JobDefinition(int workStart, int workEnd, String tool, String wardrobe, int salary) {
+public record JobDefinition(int workStart, int workEnd, String tool, String wardrobe, int salary, boolean strikes) {
     public static final int DAY_TICKS = 24000;
 
     public static final Codec<JobDefinition> CODEC = RecordCodecBuilder.create(job -> job.group(
@@ -19,7 +20,8 @@ public record JobDefinition(int workStart, int workEnd, String tool, String ward
             Codec.intRange(0, DAY_TICKS - 1).fieldOf("work_end").forGetter(JobDefinition::workEnd),
             Codec.STRING.fieldOf("tool").forGetter(JobDefinition::tool),
             Codec.STRING.fieldOf("wardrobe").forGetter(JobDefinition::wardrobe),
-            Codec.intRange(0, 10000).optionalFieldOf("salary", 10).forGetter(JobDefinition::salary))
+            Codec.intRange(0, 10000).optionalFieldOf("salary", 10).forGetter(JobDefinition::salary),
+            Codec.BOOL.optionalFieldOf("strikes", false).forGetter(JobDefinition::strikes))
             .apply(job, JobDefinition::new));
 
     public static final JsonData<JobDefinition> DATA = new JsonData<>("job", CODEC);

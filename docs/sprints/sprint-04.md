@@ -1,6 +1,6 @@
 # Sprint 04: E4 Storage, requests and basic economy
 
-Status: in progress.
+Status: done.
 
 | Id | Item | State |
 | --- | --- | --- |
@@ -12,7 +12,8 @@ Status: in progress.
 | **4.3** | **I can sell surplus and collect money** | Done |
 | 4.3a | Travelling merchant, sell prices and keep amounts (data and command, schema 5) | Done |
 | 4.3b | Income tax, homes with one resident per bed, rent | Done |
-| **4.4** | **Unpaid salaries have consequences** | To do |
+| **4.4** | **Unpaid salaries have consequences** | Done |
+| 4.4a | Salary owed by the treasury, repaid when there is money, slower work or strike per job, owner warned daily | Done |
 
 ## Decisions
 - A villager wants a meal 12000 loaded ticks after the last one. What counts is the item tag `villagesim:meals`. Going hungry has no penalty yet.
@@ -30,6 +31,8 @@ Status: in progress.
 - Money is collected with `/villagesim village treasury withdraw` (owner).
 - Income tax is 10% of a salary, rounded; rent is 2 a day from a villager with a home. One resident per bed in a valid home.
 - Open for the owner: prices, keep amounts, tax and rent.
+
+- A salary the treasury cannot pay stays owed to the villager and is paid, partly if need be, as money comes in. Who is owed works at half speed; a job with `"strikes": true` stops instead (none yet; the builder will).
 
 ## Blockers
 None.

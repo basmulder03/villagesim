@@ -15,30 +15,48 @@ public final class Economy {
     }
 
     /**
-     * A day's pay: the job's salary plus one per skill level, less income tax, then the rent of a villager with a
-     * home. False if the treasury could not pay it.
+     * Payday: a day's salary (the job's plus one per skill level) falls due, and is paid as far as the treasury
+     * goes; the rest stays owed. A villager with a home then pays rent. False if there is no village to pay it.
      */
     public static boolean paySalary(VillagerEntity villager) {
         JobDefinition job = villager.job().map(type -> JobDefinition.DATA.all().get(type.id())).orElse(null);
-        if (job == null) {
+        ServerLevel level = (ServerLevel) villager.level();
+        if (job == null || VillageStore.at(level, villager.blockPosition()).isEmpty()) {
             return false;
         }
+        villager.setOwed(villager.owed() + job.salary() + villager.skillLevel());
+        settle(villager);
+        int rent = villager.home().isPresent() ? Math.min(RENT, villager.coins()) : 0;
+        if (rent > 0) {
+            transfer(villager, rent, "rent");
+        }
+        return true;
+    }
+
+    /** Pays what is still owed, less income tax, as far as the treasury goes. */
+    public static void settle(VillagerEntity villager) {
         ServerLevel level = (ServerLevel) villager.level();
-        int salary = job.salary() + villager.skillLevel();
-        return VillageStore.at(level, villager.blockPosition()).filter(village -> village.treasury() >= salary)
-                .map(village -> {
-                    String who = villager.getName().getString();
-                    int tax = tax(salary);
-                    Village paid = village.withTransaction(-salary, "salary", who).withTransaction(tax, "tax", who);
-                    villager.addCoins(salary - tax);
-                    int rent = villager.home().isPresent() ? Math.min(RENT, villager.coins()) : 0;
-                    if (rent > 0) {
-                        paid = paid.withTransaction(rent, "rent", who);
-                        villager.addCoins(-rent);
-                    }
-                    VillageStore.save(level.getServer(), paid);
-                    return true;
-                }).orElse(false);
+        VillageStore.at(level, villager.blockPosition()).ifPresent(village -> {
+            int amount = (int) Math.min(villager.owed(), village.treasury());
+            if (amount > 0) {
+                String who = villager.getName().getString();
+                int tax = tax(amount);
+                VillageStore.save(level.getServer(),
+                        village.withTransaction(-amount, "salary", who).withTransaction(tax, "tax", who));
+                villager.setOwed(villager.owed() - amount);
+                villager.addCoins(amount - tax);
+            }
+        });
+    }
+
+    /** The villager pays the treasury it stands in. */
+    private static void transfer(VillagerEntity villager, int coins, String reason) {
+        ServerLevel level = (ServerLevel) villager.level();
+        VillageStore.at(level, villager.blockPosition()).ifPresent(village -> {
+            VillageStore.save(level.getServer(),
+                    village.withTransaction(coins, reason, villager.getName().getString()));
+            villager.addCoins(-coins);
+        });
     }
 
     static int tax(int salary) {
@@ -47,14 +65,9 @@ public final class Economy {
 
     /** A meal from storage. Who cannot pay eats for free, or villagers without a job would starve. */
     public static void buyMeal(VillagerEntity villager) {
-        ServerLevel level = (ServerLevel) villager.level();
         int price = Math.min(MEAL_PRICE, villager.coins());
         if (price > 0) {
-            VillageStore.at(level, villager.blockPosition()).ifPresent(village -> {
-                VillageStore.save(level.getServer(),
-                        village.withTransaction(price, "meal", villager.getName().getString()));
-                villager.addCoins(-price);
-            });
+            transfer(villager, price, "meal");
         }
     }
 }

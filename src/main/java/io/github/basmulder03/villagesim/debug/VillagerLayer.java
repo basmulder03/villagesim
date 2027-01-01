@@ -22,7 +22,8 @@ public final class VillagerLayer {
     private static String job(ServerLevel level, VillagerEntity villager) {
         return villager.job().map(job -> {
             JobDefinition definition = JobDefinition.DATA.all().get(job.id());
-            return " | %s L%d, %dc, %s".formatted(job.id(), villager.skillLevel(), villager.coins(),
+            return " | %s L%d, %dc%s, %s".formatted(job.id(), villager.skillLevel(), villager.coins(),
+                    villager.owed() > 0 ? " owed " + villager.owed() : "",
                     definition != null && definition.worksAt(WorkGoal.time(level))
                             ? villager.task().map(Task::name).orElse("no task") : "off");
         }).orElse("");

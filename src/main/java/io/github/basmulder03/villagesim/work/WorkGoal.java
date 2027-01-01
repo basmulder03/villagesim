@@ -74,7 +74,8 @@ public final class WorkGoal extends Goal {
             return false;
         }
         JobDefinition definition = JobDefinition.DATA.all().get(villager.job().get().id());
-        return definition != null && definition.worksAt(time((ServerLevel) villager.level()));
+        return definition != null && definition.worksAt(time((ServerLevel) villager.level()))
+                && !(definition.strikes() && villager.owed() > 0);
     }
 
     @Override
@@ -111,7 +112,8 @@ public final class WorkGoal extends Goal {
             }
         } else if (villager.position().distanceToSqr(center) <= REACH_SQR) {
             villager.getNavigation().stop();
-            left = Math.max(5, task.ticks() * 10 / (10 + villager.skillLevel()));
+            // Who is owed salary drags their feet.
+            left = Math.max(5, task.ticks() * 10 / (10 + villager.skillLevel())) * (villager.owed() > 0 ? 2 : 1);
             villager.perform(task.action(), left);
         } else if (++walked > GIVE_UP_TICKS) {
             unreachable.add(at);
