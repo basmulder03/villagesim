@@ -152,7 +152,7 @@ def apron(colour, sheet):
 
 def glasses(style, sheet):
     u, v = FACE
-    frame = {"round": (52, 40, 30), "square": (36, 36, 40), "monocle": (196, 164, 72)}[style]
+    frame = {"round": (52, 40, 30), "square": (168, 170, 180), "monocle": (196, 164, 72)}[style]
     for x in (1, 5) if style != "monocle" else (5,):
         if style == "round":
             pixels = [(0, 3), (1, 3), (-1, 4), (2, 4), (0, 5), (1, 5)]

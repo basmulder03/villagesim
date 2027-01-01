@@ -1,4 +1,5 @@
 {
+  "render_type": "minecraft:cutout",
   "textures": {
     "plate": "villagesim:block/town_hall_token_invalid",
     "particle": "villagesim:block/town_hall_token_invalid"
@@ -6,58 +7,22 @@
   "elements": [
     {
       "from": [
-        3,
-        3,
+        2,
+        2,
         15
       ],
       "to": [
-        13,
-        13,
+        14,
+        14,
         16
       ],
       "faces": {
         "north": {
           "uv": [
-            3,
-            3,
-            13,
-            13
-          ],
-          "texture": "#plate"
-        },
-        "up": {
-          "uv": [
-            3,
-            3,
-            13,
-            4
-          ],
-          "texture": "#plate"
-        },
-        "down": {
-          "uv": [
-            3,
-            3,
-            13,
-            4
-          ],
-          "texture": "#plate"
-        },
-        "east": {
-          "uv": [
-            3,
-            3,
-            13,
-            4
-          ],
-          "texture": "#plate"
-        },
-        "west": {
-          "uv": [
-            3,
-            3,
-            13,
-            4
+            0,
+            0,
+            16,
+            16
           ],
           "texture": "#plate"
         }

@@ -30,3 +30,5 @@ Status: in progress.
 
 ## Blockers
 None.
+
+- Owner: token icons reuse the locally generated set of the earlier attempt; make new icons with art/tools/gen_items.py in that style.

@@ -44,8 +44,8 @@ public final class StructureTokenBlock extends Block {
     //?}
     public static final BooleanProperty VALID = BooleanProperty.create("valid");
     private static final Map<Direction, VoxelShape> SHAPES = Map.of(
-            Direction.NORTH, Block.box(3, 3, 15, 13, 13, 16), Direction.SOUTH, Block.box(3, 3, 0, 13, 13, 1),
-            Direction.WEST, Block.box(15, 3, 3, 16, 13, 13), Direction.EAST, Block.box(0, 3, 3, 1, 13, 13));
+            Direction.NORTH, Block.box(2, 2, 15, 14, 14, 16), Direction.SOUTH, Block.box(2, 2, 0, 14, 14, 1),
+            Direction.WEST, Block.box(15, 2, 2, 16, 14, 14), Direction.EAST, Block.box(0, 2, 2, 1, 14, 14));
 
     private final BuildingType type;
 
