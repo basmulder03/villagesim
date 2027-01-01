@@ -8,6 +8,8 @@ import io.github.basmulder03.villagesim.config.ServerConfig;
 import io.github.basmulder03.villagesim.debug.BuildingLayer;
 import io.github.basmulder03.villagesim.recognition.RecognitionPayload;
 import io.github.basmulder03.villagesim.debug.DebugLayers;
+import io.github.basmulder03.villagesim.debug.RequestLayer;
+import io.github.basmulder03.villagesim.work.Requests;
 import io.github.basmulder03.villagesim.debug.VillageLayer;
 import io.github.basmulder03.villagesim.debug.VillagerLayer;
 import io.github.basmulder03.villagesim.gametest.GameTests;
@@ -42,6 +44,9 @@ public final class VillageSim {
         NeoForge.EVENT_BUS.addListener(TokenEvents::onPlace);
         NeoForge.EVENT_BUS.addListener(TokenEvents::onBreak);
         NeoForge.EVENT_BUS.addListener(BuildingService::tick);
+        NeoForge.EVENT_BUS.addListener(Requests::tick);
+        NeoForge.EVENT_BUS.addListener(Requests::reset);
+        DebugLayers.register("requests", RequestLayer::shapes);
         modBus.addListener(RecognitionPayload::register);
         NeoForge.EVENT_BUS.addListener(Requirements.DATA::register);
         DebugLayers.register("buildings", BuildingLayer::shapes);

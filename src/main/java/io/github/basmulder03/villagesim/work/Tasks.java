@@ -1,5 +1,6 @@
 package io.github.basmulder03.villagesim.work;
 
+import io.github.basmulder03.villagesim.VillageSim;
 import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.building.BuildingType;
 import io.github.basmulder03.villagesim.job.JobType;
@@ -16,9 +17,11 @@ import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -45,6 +48,10 @@ public final class Tasks {
     private static final int ABANDONED_TICKS = 600;
     private static final int XP = 10;
 
+    /** What villagers eat. */
+    public static final TagKey<Item> MEALS = TagKey.create(Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(VillageSim.MOD_ID, "meals"));
+
     /** What the cook can make out of the storage. shortcut: fixed list, move to data files with requests (E4). */
     private record Dish(Item from, int count, Item to) {
     }
@@ -59,22 +66,39 @@ public final class Tasks {
     }
 
     /** The next thing to do, skipping spots that turned out to be unreachable. Empty when there is nothing. */
-    public static Optional<Task> find(VillagerEntity villager, Set<BlockPos> unreachable) {
+    public static Optional<Task> find(VillagerEntity villager, Set<BlockPos> unreachable, boolean onDuty) {
         ServerLevel level = (ServerLevel) villager.level();
         Optional<Village> village = VillageStore.at(level, villager.blockPosition());
-        Optional<JobType> job = villager.job();
-        if (village.isEmpty() || job.isEmpty()) {
+        if (village.isEmpty()) {
             return Optional.empty();
         }
         Village here = village.get();
-        if (job.get() == JobType.GUARD) {
-            return fight(villager, level, here);
+        JobType duty = onDuty ? villager.job().orElse(null) : null;
+        // An enemy comes before a meal.
+        Optional<Task> fight = duty == JobType.GUARD ? fight(villager, level, here) : Optional.empty();
+        if (fight.isPresent()) {
+            return fight;
+        }
+        if (villager.isHungry() && duty != JobType.COURIER && !courierOnDuty(level, here)) {
+            Optional<Task> meal = fetchOwnMeal(villager, level, storage(level, here), unreachable);
+            if (meal.isPresent()) {
+                return meal;
+            }
+        }
+        if (duty == null || duty == JobType.GUARD) {
+            return Optional.empty();
         }
         // Nothing is gathered with nowhere to put it.
         List<BlockPos> storage = storage(level, here).stream().filter(pos -> !unreachable.contains(pos)).toList();
+        if (duty == JobType.COURIER) {
+            Optional<Task> meal = serve(villager, level, here, storage);
+            if (meal.isPresent()) {
+                return meal;
+            }
+        }
         Optional<Task> work = Optional.empty();
         if (!storage.isEmpty() && hasFreeSlot(villager.getInventory())) {
-            work = switch (job.get()) {
+            work = switch (duty) {
                 case FARMER -> harvest(villager, level, here, unreachable);
                 case LUMBERJACK -> chop(villager, level, here, unreachable);
                 case COURIER -> collect(villager, level, here, unreachable);
@@ -85,8 +109,71 @@ public final class Tasks {
         return work.or(() -> deposit(villager, level, storage));
     }
 
+    private static boolean courierOnDuty(ServerLevel level, Village village) {
+        return Requests.villagers(level, village).stream()
+                .anyMatch(v -> v.job().orElse(null) == JobType.COURIER && WorkGoal.onDuty(v));
+    }
+
+    /** With no courier around, a hungry villager goes to the storage itself. */
+    private static Optional<Task> fetchOwnMeal(VillagerEntity villager, ServerLevel level, List<BlockPos> storage,
+            Set<BlockPos> unreachable) {
+        return nearest(villager, storage.stream()
+                .filter(pos -> !unreachable.contains(pos) && meal(level, pos).isPresent()))
+                .map(pos -> new Task("fetch meal", () -> pos, VillagerAction.WORK, 10,
+                        () -> villager.isHungry() && meal(level, pos).isPresent(), () -> {
+                            Container chest = chest(level, pos);
+                            villager.eat(chest.removeItem(meal(level, pos).orElseThrow(), 1));
+                        }));
+    }
+
+    /** The courier takes a meal from storage to whoever is hungry, itself included. */
+    private static Optional<Task> serve(VillagerEntity courier, ServerLevel level, Village village,
+            List<BlockPos> storage) {
+        Optional<? extends VillagerEntity> hungry = Requests.hungry(level, village).stream()
+                .min(Comparator.comparingDouble(courier::distanceToSqr));
+        if (hungry.isEmpty()) {
+            return Optional.empty();
+        }
+        VillagerEntity to = hungry.get();
+        SimpleContainer carried = courier.getInventory();
+        for (int slot = 0; slot < carried.getContainerSize(); slot++) {
+            if (carried.getItem(slot).is(MEALS)) {
+                int held = slot;
+                return Optional.of(new Task("serve", to::blockPosition, VillagerAction.WORK, 10,
+                        () -> to.isAlive() && to.isHungry(), () -> {
+                            to.eat(carried.removeItem(held, 1));
+                            courier.addExperience(XP);
+                        }));
+            }
+        }
+        if (!hasFreeSlot(carried)) {
+            return Optional.empty();
+        }
+        return nearest(courier, storage.stream().filter(pos -> meal(level, pos).isPresent()))
+                .map(pos -> new Task("fetch meal", () -> pos, VillagerAction.WORK, 10,
+                        () -> meal(level, pos).isPresent(), () -> carried.addItem(
+                                chest(level, pos).removeItem(meal(level, pos).orElseThrow(), 1))));
+    }
+
+    /** The slot of a chest that holds a meal. */
+    static Optional<Integer> meal(ServerLevel level, BlockPos pos) {
+        Container chest = chest(level, pos);
+        if (chest != null) {
+            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                if (chest.getItem(slot).is(MEALS)) {
+                    return Optional.of(slot);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    static boolean canCook(ServerLevel level, BlockPos pos) {
+        return dish(level, pos).isPresent();
+    }
+
     /** Chests of the village's storage rooms. */
-    private static List<BlockPos> storage(ServerLevel level, Village village) {
+    static List<BlockPos> storage(ServerLevel level, Village village) {
         List<BlockPos> chests = new ArrayList<>();
         for (Building building : village.buildings()) {
             if (building.valid() && building.type().equals(BuildingType.STORAGE.id())) {

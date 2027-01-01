@@ -51,22 +51,30 @@ public final class WorkGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (villager.isBaby() || villager.job().isEmpty() || --wait > 0) {
+        if (--wait > 0) {
             return false;
         }
         // A guard cannot take two seconds to notice an enemy.
-        wait = reducedTickDelay(villager.job().get() == JobType.GUARD ? SEARCH_TICKS / 4 : SEARCH_TICKS);
+        boolean guard = villager.job().orElse(null) == JobType.GUARD;
+        wait = reducedTickDelay(guard ? SEARCH_TICKS / 4 : SEARCH_TICKS);
         if (villager.tickCount % FORGET_UNREACHABLE_TICKS < SEARCH_TICKS) {
             unreachable.clear();
         }
-        JobDefinition definition = JobDefinition.DATA.all().get(villager.job().get().id());
-        if (definition == null || !definition.worksAt(time((ServerLevel) villager.level()))) {
-            hold(ItemStack.EMPTY);
+        boolean onDuty = onDuty(villager);
+        if (villager.job().isPresent()) {
+            hold(onDuty ? tool(JobDefinition.DATA.all().get(villager.job().get().id())) : ItemStack.EMPTY);
+        }
+        task = Tasks.find(villager, unreachable, onDuty).orElse(null);
+        return task != null;
+    }
+
+    /** An adult with a job, in its work hours. */
+    static boolean onDuty(VillagerEntity villager) {
+        if (villager.isBaby() || villager.job().isEmpty()) {
             return false;
         }
-        hold(tool(definition));
-        task = Tasks.find(villager, unreachable).orElse(null);
-        return task != null;
+        JobDefinition definition = JobDefinition.DATA.all().get(villager.job().get().id());
+        return definition != null && definition.worksAt(time((ServerLevel) villager.level()));
     }
 
     @Override

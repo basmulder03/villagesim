@@ -1,4 +1,10 @@
 {
+  "message.villagesim.requests_none": "%s has no open requests",
+  "message.villagesim.requests": "%s: %s villager(s) want a meal. %s",
+  "request.villagesim.deliver": "A meal is in storage and on its way.",
+  "request.villagesim.cooking": "The cook is making it.",
+  "request.villagesim.growing": "The cook is waiting for the farmer.",
+  "request.villagesim.ask_player": "Nobody here can make it: put food in the storage.",
   "item.villagesim.farmer_token": "Farmer Token",
   "job.villagesim.farmer": "farmer",
   "item.villagesim.lumberjack_token": "Lumberjack Token",

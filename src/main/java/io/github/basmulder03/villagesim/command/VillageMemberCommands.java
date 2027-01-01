@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
+import io.github.basmulder03.villagesim.work.Requests;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -26,6 +27,14 @@ final class VillageMemberCommands {
             source.sendSuccess(() -> Component.translatable("message.villagesim.info", village.name(),
                     village.chunks().size(), Component.translatable("role.villagesim."
                             + village.role(player.getUUID()).name().toLowerCase(Locale.ROOT))), false);
+            return 1;
+        }).orElse(0);
+    }
+
+    static int requests(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        return here(source).map(village -> {
+            source.sendSuccess(() -> Requests.describe(source.getLevel(), village), false);
             return 1;
         }).orElse(0);
     }
