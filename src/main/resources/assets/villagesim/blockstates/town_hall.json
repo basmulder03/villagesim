@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "villagesim:block/town_hall"
+    }
+  }
+}

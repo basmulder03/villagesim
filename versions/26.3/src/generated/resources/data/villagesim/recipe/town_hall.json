@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "PGP",
+    "LLL"
+  ],
+  "result": {
+    "id": "villagesim:town_hall",
+    "count": 1
+  },
+  "key": {
+    "P": "#minecraft:planks",
+    "G": "minecraft:gold_ingot",
+    "L": "#minecraft:logs"
+  }
+}

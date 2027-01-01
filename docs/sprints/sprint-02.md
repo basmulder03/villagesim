@@ -14,12 +14,12 @@ Status: in progress. Owner (2027-01-01): "continue as far as you can, I will rev
 | **2.5** | **Villagers close their eyes asleep and wear mixed clothing pieces (added by owner)** | Done |
 | 2.5a | Eyelids and blinking | Done |
 | 2.5b | Layered wardrobe, random outfit saved per villager, themes in data files | Done |
-| **2.3** | **I can found a village with a town hall** | To do |
-| 2.3a | Town hall block, generated data | To do |
-| 2.3b | Starting claim and expansion, no overlapping claims | To do |
-| 2.3c | Schema 2 with a migration | To do |
-| **2.4** | **Villages have owners and members** | To do |
-| 2.4a | Owner, members, permissions, several villages per player | To do |
+| **2.3** | **I can found a village with a town hall** | Done |
+| 2.3a | Town hall block, generated data | Done |
+| 2.3b | Starting claim and expansion, no overlapping claims | Done |
+| 2.3c | Schema 2 with a migration | Done |
+| **2.4** | **Villages have owners and members** | Done |
+| 2.4a | Owner, members, permissions, several villages per player | Done |
 
 ## Decisions
 - Animation poses are computed by version-neutral code and blended by our own controller; each version's model only applies the angles. No AnimationDefinition, no library.
@@ -31,6 +31,12 @@ Status: in progress. Owner (2027-01-01): "continue as far as you can, I will rev
 
 - Clothes are drawn as one pass per piece (up to six). If profiling shows it matters, combine them into one texture per outfit.
 - Job themes (a smith's apron, a farmer's straw hat) arrive with jobs in E3 as further wardrobe files.
+- Claim: `claimRadius` chunks (config, default 2, so 5x5) around the town hall; claims never overlap. A town hall placed inside your own village moves its center.
+- Expansion over new buildings (`VillageService.expand`) is tested but has no caller until buildings exist (E3).
+- Villages without an owner (made by command, or from schema 1) get one when someone places a town hall in them.
+- Owners (and operators) can rename, manage members, and break the town hall; members can move it. No limit on villages per player. Protection covers players breaking the block, not explosions or pistons.
+- Block data for both versions comes from `tools/gen_data.py`, not the game's data generators: 26.3 rewrote them, and one script keeps the two formats together.
+- Not checked: `village member add|remove` with a second real player.
 
 ## Blockers
 None. Note: the NVIDIA driver was updated without a reboot, so client checks use software rendering until the machine restarts.

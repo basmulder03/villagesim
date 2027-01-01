@@ -42,6 +42,9 @@ public final class GameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> ACTIONS =
             FUNCTIONS.register("villager_actions", () -> VillageTests::actionsEndAndSync);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> TOWN_HALL =
+            FUNCTIONS.register("town_hall_rules", () -> VillageTests::townHallRules);
+
     public static void register(IEventBus modBus) {
         FUNCTIONS.register(modBus);
         modBus.addListener(GameTests::registerTests);
@@ -54,6 +57,7 @@ public final class GameTests {
         add(event, environment, VILLAGE_LAYER);
         add(event, environment, REPLACED);
         add(event, environment, ACTIONS);
+        add(event, environment, TOWN_HALL);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment,
@@ -85,6 +89,11 @@ public final class GameTests {
     @GameTest(template = "empty")
     public static void villagerActions(GameTestHelper helper) {
         VillageTests.actionsEndAndSync(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void townHallRules(GameTestHelper helper) {
+        VillageTests.townHallRules(helper);
     }
     //?}
 }

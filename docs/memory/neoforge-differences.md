@@ -17,3 +17,6 @@ Checked 2027-01-01. The "latest" docs describe 26.1, not 26.3.
 - Entities: 26.3 uses ValueInput/ValueOutput, EntitySpawnReason, EntityTypes, npc.villager.Villager, render states; config type SERVER is SYNCED. Animation stays shared (animation/Poses), models and renderers are per-version shells (client/).
 - Wardrobe (owner request 2027-01-01): clothes are separate texture layers (tools/gen_textures.py) listed per theme in data/villagesim/wardrobe/<theme>.json; job themes are new files. Villagers keep their picks.
 - GameTests: keep test entities inside the structure, or they may land in a chunk that does not tick (flaky).
+- Block data: add to BLOCKS in tools/gen_data.py; per-version formats (recipes) go to versions/<v>/src/generated.
+- Break event: BreakBlockEvent on 26.3, BlockEvent.BreakEvent on 1.21.1. FakePlayerFactory drives place/break/command GameTests.
+- Client checks: view_check.py uses a fresh `view-check` world and ops Dev (debug layers are operator only).

@@ -62,6 +62,8 @@ val modMetadata = tasks.register<ProcessResources>("generateModMetadata") {
     into(layout.buildDirectory.dir("generated/modMetadata"))
 }
 sourceSets.main { resources.srcDir(modMetadata) }
+// Data whose format differs per version (tools/gen_data.py).
+sourceSets.main { resources.srcDir(rootProject.file("versions/$minecraft/src/generated/resources")) }
 neoForge.ideSyncTask(modMetadata)
 
 tasks.withType<JavaCompile>().configureEach {
