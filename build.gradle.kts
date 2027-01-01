@@ -65,3 +65,7 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-serial", "-Werror"))
 }
 tasks.test { useJUnitPlatform() }
+
+stonecutter {
+    replacements.string(current.parsed >= "1.21.11") { replace("ResourceLocation", "Identifier") }
+}

@@ -8,20 +8,20 @@ Status: in progress (plan approved 2027-01-01).
 | --- | --- | --- |
 | 0 | Preparation: docs export, agents, skills, memory, this file | Done |
 | 0.1 | Plan approved by owner | Done |
-| **1.1** | **One codebase builds 1.21.1 and 26.3 jars** | In progress |
+| **1.1** | **One codebase builds 1.21.1 and 26.3 jars** | Done |
 | 1.1a | Verify Stonecutter settings, per-version properties, build tasks | Done |
 | 1.1b | Gradle, NeoForge and Stonecutter setup; 1.21.1 builds | Done |
-| 1.1c | Version-specific source handling and run configurations | In progress |
+| 1.1c | Version-specific source handling and run configurations | Done |
 | 1.1d | Port to 26.3; write commands into verify-versions skill | Done |
 | **1.2** | **Every pull request is checked automatically** | To do (needs a remote) |
 | 1.2a | CI build matrix | To do |
 | 1.2b | Unit tests | To do |
 | 1.2c | GameTest run on both versions | To do |
 | 1.2d | Jar artifacts | To do |
-| **1.3** | **Village data survives restarts and upgrades** | To do |
-| 1.3a | Per-village saved data | To do |
-| 1.3b | Schema version and migrations, with unit tests | To do |
-| 1.3c | GameTest: save and reload on both versions | To do |
+| **1.3** | **Village data survives restarts and upgrades** | Done |
+| 1.3a | Per-village saved data | Done |
+| 1.3b | Schema version and migrations, with unit tests | Done |
+| 1.3c | GameTest: save and reload on both versions | Done |
 | **1.4** | **As a developer, I can see what the mod is doing (added by owner)** | To do |
 | 1.4a | Debug layers toggled per player by an operator command | To do |
 | 1.4b | Server sends debug shapes (boxes, lines, labels); client draws them; both versions | To do |
@@ -46,11 +46,13 @@ root (mod class), `village` (domain, plain Java where possible), `village.data` 
 1. Resolved: Stonecutter verified from its source and a two-version build.
 2. NeoForge docs stop at 26.1; 26.3 APIs must be checked against decompiled sources.
 3. GameTest registration differs completely between the versions, so tests need two thin registration layers over shared test bodies.
-4. A dynamic per-village `SavedDataType` on 26.3 is unproven; fallback is one file with per-village entries.
+4. Resolved: dynamic per-village `SavedDataType` works on 26.3 (restart check).
 5. No git remote, so CI cannot run yet.
 6. Resolved: ModDevGradle 2.0.152 builds 26.3.
 
 ## Decisions
+- 2027-01-01: lang file is hand-written; data generation starts with the first generated content (E2).
+- 2027-01-01: removing a village drops it from the index and keeps its file.
 - 2027-01-01 (owner): no external dependencies in the mod; write our own where needed. JUnit is test-only.
 - 2027-01-01 (owner): debug tools and visualisations from the first implementation on, pathfinding especially. Each later system ships its debug layer with it.
 - 2027-01-01: mod id `villagesim` (placeholder).

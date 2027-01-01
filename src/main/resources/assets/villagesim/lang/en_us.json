@@ -1,0 +1,6 @@
+{
+  "commands.villagesim.created": "Created village %s at %s",
+  "commands.villagesim.count": "Villages in this dimension: %s",
+  "commands.villagesim.entry": "%s at %s (%s)",
+  "commands.villagesim.removed": "Removed %s village(s) named %s"
+}

@@ -1,0 +1,65 @@
+package io.github.basmulder03.villagesim.gametest;
+
+import io.github.basmulder03.villagesim.VillageSim;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.neoforged.bus.api.IEventBus;
+//? if >=26.1 {
+/*import java.util.function.Consumer;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+*///?} else {
+import net.minecraft.gametest.framework.GameTest;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+//?}
+
+//? if <26.1 {
+@GameTestHolder(VillageSim.MOD_ID)
+@PrefixGameTestTemplate(false)
+//?}
+public final class GameTests {
+    private GameTests() {
+    }
+
+    //? if >=26.1 {
+    /*private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS =
+            DeferredRegister.create(Registries.TEST_FUNCTION, VillageSim.MOD_ID);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> VILLAGE_STORED =
+            FUNCTIONS.register("village_stored", () -> VillageTests::villageIsStoredAndRemoved);
+
+    public static void register(IEventBus modBus) {
+        FUNCTIONS.register(modBus);
+        modBus.addListener(GameTests::registerTests);
+    }
+
+    private static void registerTests(RegisterGameTestsEvent event) {
+        Holder<TestEnvironmentDefinition<?>> environment =
+                event.registerEnvironment(Identifier.fromNamespaceAndPath(VillageSim.MOD_ID, "default"));
+        add(event, environment, VILLAGE_STORED);
+    }
+
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment,
+            DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> function) {
+        event.registerTest(function.getId(), new FunctionGameTestInstance(
+                ResourceKey.create(Registries.TEST_FUNCTION, function.getId()),
+                new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 100, 0, true)));
+    }
+    *///?} else {
+    /** The 1.21.1 tests register themselves through the annotations. */
+    public static void register(IEventBus modBus) {
+    }
+
+    @GameTest(template = "empty")
+    public static void villageStored(GameTestHelper helper) {
+        VillageTests.villageIsStoredAndRemoved(helper);
+    }
+    //?}
+}
