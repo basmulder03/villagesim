@@ -1,4 +1,10 @@
 {
+  "message.villagesim.loan": "You owe the bank of %s %s coins; %s days left of the term",
+  "message.villagesim.loan_limit": "The bank of %s would lend you up to %s coins",
+  "message.villagesim.loan_refused": "The bank will lend you no more than %s coins now",
+  "message.villagesim.loan_none": "You owe %s nothing",
+  "transaction.villagesim.loan": "%s: lent to %s",
+  "transaction.villagesim.repayment": "+%s: repaid by %s",
   "message.villagesim.reputation": "Your standing in %s: %s (%s)",
   "message.villagesim.outlaw": "The people of %s will not take orders from you",
   "rank.villagesim.outlaw": "outlaw",

@@ -303,6 +303,16 @@ final class VillageTests {
         check(VillageStore.at(level, inVillage).orElseThrow().treasury() == start + 11, "wrong treasury");
         check(WalletStore.balance(server, owner.getUUID()).orElseThrow() == wallet + 9, "wrong wallet");
         WalletStore.add(server, owner.getUUID(), -9);
+        // A stranger may borrow up to 50, and pays it back from the wallet.
+        long before = WalletStore.balance(server, visitor.getUUID()).orElseThrow();
+        long held = VillageStore.at(level, inVillage).orElseThrow().treasury();
+        command(visitor, inVillage, "villagesim village loan take 51");
+        command(visitor, inVillage, "villagesim village loan take 30");
+        check(WalletStore.balance(server, visitor.getUUID()).orElseThrow() == before + 30, "no loan, or too large");
+        command(visitor, inVillage, "villagesim village loan repay 100");
+        Village after = VillageStore.at(level, inVillage).orElseThrow();
+        check(after.loans().isEmpty() && after.treasury() == held
+                && WalletStore.balance(server, visitor.getUUID()).orElseThrow() == before, "not repaid");
     }
 
     private static Block redBed() {
