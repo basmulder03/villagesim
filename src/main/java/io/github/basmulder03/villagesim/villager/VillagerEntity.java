@@ -19,6 +19,8 @@ import net.minecraft.world.entity.npc.InventoryCarrier;
 /*import net.minecraft.server.level.ServerLevel;
 *///?}
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -80,6 +82,10 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     private static final int PAY_RETRY = 600;
     private int sincePay;
     private int coins;
+    /** The token of the home this villager lives in. */
+    private BlockPos home;
+    /** Above zero for a travelling merchant: the ticks until it moves on. */
+    private int leavesIn;
     private int actionTicksLeft;
     private VillagerAction previousAction = VillagerAction.IDLE;
     // No initializer: the data callback can run from the superclass constructor.
@@ -194,13 +200,34 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
             }
             perform(VillagerAction.IDLE, 0);
         }
-        if (!level().isClientSide() && sinceMeal < HUNGRY_AFTER) {
+        if (!level().isClientSide() && leavesIn > 0 && --leavesIn == 0) {
+            discard();
+        }
+        if (!level().isClientSide() && !isMerchant() && sinceMeal < HUNGRY_AFTER) {
             sinceMeal++;
         }
         if (!level().isClientSide() && job != null && ++sincePay >= PAY_EVERY) {
             // An unpaid salary is asked for again soon.
             sincePay = Economy.paySalary(this) ? 0 : PAY_EVERY - PAY_RETRY;
         }
+    }
+
+    public Optional<BlockPos> home() {
+        return Optional.ofNullable(home);
+    }
+
+    public void setHome(BlockPos token) {
+        home = token;
+    }
+
+    public boolean isMerchant() {
+        return leavesIn > 0;
+    }
+
+    /** Server side. Makes this a travelling merchant who leaves after {@code ticks}. */
+    public void makeMerchant(int ticks) {
+        leavesIn = ticks;
+        dress("merchant");
     }
 
     public int coins() {
@@ -319,6 +346,12 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         if (action() == VillagerAction.SLEEP) {
             return InteractionResult.PASS;
         }
+        if (isMerchant()) {
+            if (player instanceof ServerPlayer server && hand == InteractionHand.MAIN_HAND) {
+                server.sendSystemMessage(Component.translatable("message.villagesim.merchant"));
+            }
+            return InteractionResult.SUCCESS;
+        }
         ItemStack held = player.getItemInHand(hand);
         if (player instanceof ServerPlayer server && hand == InteractionHand.MAIN_HAND) {
             getLookControl().setLookAt(player);
@@ -366,6 +399,8 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         output.putInt("since_meal", sinceMeal);
         output.putInt("since_pay", sincePay);
         output.putInt("coins", coins);
+        output.putInt("leaves_in", leavesIn);
+        home().ifPresent(pos -> output.putLong("home", pos.asLong()));
         writeInventoryToTag(output);
     }
 
@@ -380,6 +415,8 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         sinceMeal = input.getIntOr("since_meal", 0);
         sincePay = input.getIntOr("since_pay", 0);
         coins = input.getIntOr("coins", 0);
+        leavesIn = input.getIntOr("leaves_in", 0);
+        home = input.getLong("home").map(BlockPos::of).orElse(null);
     }
     *///?} else {
     @Override
@@ -393,6 +430,8 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         tag.putInt("since_meal", sinceMeal);
         tag.putInt("since_pay", sincePay);
         tag.putInt("coins", coins);
+        tag.putInt("leaves_in", leavesIn);
+        home().ifPresent(pos -> tag.putLong("home", pos.asLong()));
         writeInventoryToTag(tag, registryAccess());
     }
 
@@ -407,6 +446,8 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         sinceMeal = tag.getInt("since_meal");
         sincePay = tag.getInt("since_pay");
         coins = tag.getInt("coins");
+        leavesIn = tag.getInt("leaves_in");
+        home = tag.contains("home") ? BlockPos.of(tag.getLong("home")) : null;
     }
     //?}
 }

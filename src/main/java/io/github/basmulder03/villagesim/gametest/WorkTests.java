@@ -6,6 +6,12 @@ import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Economy;
+import io.github.basmulder03.villagesim.village.Housing;
+import io.github.basmulder03.villagesim.work.Trade;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.Vec3;
 import io.github.basmulder03.villagesim.village.data.WalletStore;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
@@ -182,12 +188,12 @@ final class WorkTests {
         check(Requests.status(scene.level(), scene.village()) == MealRequest.DELIVER, "stored bread unused");
         // Payday, then a paid meal.
         guest.setJob(JobType.FARMER);
-        check(Economy.paySalary(guest) && guest.coins() == 10, "no salary was paid");
+        check(Economy.paySalary(guest) && guest.coins() == 9, "no salary was paid, or no tax taken");
         List<String> done = scene.work();
         check(done.equals(List.of("fetch meal", "serve")), "courier did " + done);
         Village paid = VillageStore.find(scene.level().getServer(), scene.village().id()).orElseThrow();
-        check(guest.coins() == 10 - Economy.MEAL_PRICE
-                && paid.treasury() == Village.STARTING_TREASURY - 10 + Economy.MEAL_PRICE && paid.log().size() == 2,
+        check(guest.coins() == 9 - Economy.MEAL_PRICE
+                && paid.treasury() == Village.STARTING_TREASURY - 9 + Economy.MEAL_PRICE && paid.log().size() == 3,
                 "the money does not add up");
         var server = scene.level().getServer();
         java.util.UUID player = java.util.UUID.randomUUID();
@@ -203,6 +209,51 @@ final class WorkTests {
         guest.discard();
         scene.end();
         helper.succeed();
+    }
+
+    static void trade(GameTestHelper helper) {
+        Scene scene = scene(helper, 80, JobType.COURIER);
+        ServerLevel level = scene.level();
+        scene.worker().discard();
+        // A home with one bed, let to one of two villagers, who pays rent from then on.
+        BlockPos bed = scene.floor().offset(2, 1, 2);
+        level.setBlock(bed, redBed().defaultBlockState().setValue(BedBlock.PART, BedPart.HEAD),
+                Block.UPDATE_CLIENTS);
+        Village village = scene.village().withBuildings(List.of(scene.village().buildings().get(0),
+                new Building(BuildingType.HOME.id(), bed.north(), bed, bed, true)));
+        VillageStore.save(level.getServer(), village);
+        VillagerEntity first = new VillagerEntity(ModEntities.VILLAGER.get(), level);
+        VillagerEntity second = new VillagerEntity(ModEntities.VILLAGER.get(), level);
+        Housing.assign(level, village, List.of(first, second));
+        check(first.home().isPresent() && second.home().isEmpty(), "one bed, one resident");
+        first.setPos(Vec3.atBottomCenterOf(scene.floor().above()));
+        first.setJob(JobType.FARMER);
+        check(Economy.paySalary(first) && first.coins() == 9 - Economy.RENT, "no rent was paid");
+        // The merchant buys only what is above the keep amount.
+        village = VillageStore.find(level.getServer(), village.id()).orElseThrow().withKeep("minecraft:wheat", 10);
+        VillageStore.save(level.getServer(), village);
+        scene.chest().setItem(0, new ItemStack(Items.WHEAT, 23));
+        long before = village.treasury();
+        VillagerEntity merchant = Trade.arrive(level, village).orElseThrow();
+        check(merchant.isMerchant() && Requests.hungry(level, village).isEmpty(), "not a merchant");
+        Task task = Tasks.find(merchant, Set.of(), false).orElseThrow();
+        task.finish().run();
+        check(scene.stored(Items.WHEAT) == 11, "sold the wrong amount");
+        check(VillageStore.find(level.getServer(), village.id()).orElseThrow().treasury() == before + 3,
+                "the treasury was not paid");
+        check(Tasks.find(merchant, Set.of(), false).isEmpty(), "still trading");
+        merchant.discard();
+        level.removeBlock(bed, false);
+        scene.end();
+        helper.succeed();
+    }
+
+    private static Block redBed() {
+        //? if >=26.1 {
+        /*return Blocks.BED.pick(net.minecraft.world.item.DyeColor.RED);
+        *///?} else {
+        return Blocks.RED_BED;
+        //?}
     }
 
     private static Scene scene(GameTestHelper helper, int height, JobType job) {

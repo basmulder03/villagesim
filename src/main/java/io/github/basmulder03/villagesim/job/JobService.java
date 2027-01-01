@@ -25,6 +25,9 @@ public final class JobService {
         if (village.get().role(player) == Village.Role.VISITOR && !operator) {
             return refused("message.villagesim.not_your_village", village.get().name());
         }
+        if (villager.isMerchant()) {
+            return refused("message.villagesim.merchant");
+        }
         if (villager.isBaby()) {
             return refused("message.villagesim.job_child");
         }

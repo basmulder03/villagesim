@@ -1,4 +1,11 @@
 {
+  "message.villagesim.merchant": "I am a travelling merchant. I buy what your storage can spare.",
+  "message.villagesim.merchant_arrived": "A travelling merchant has arrived in %s",
+  "message.villagesim.keep": "%s: keep %s, the rest sells at %s for %s",
+  "message.villagesim.not_traded": "The merchant does not buy %s",
+  "transaction.villagesim.tax": "+%s  income tax of %s",
+  "transaction.villagesim.rent": "+%s  rent of %s",
+  "transaction.villagesim.sale": "+%s  sale to %s",
   "message.villagesim.wallet": "Your wallet: %s coins",
   "message.villagesim.wallet_short": "Your wallet does not hold that much",
   "message.villagesim.treasury": "Treasury of %s: %s coins",

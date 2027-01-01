@@ -74,6 +74,9 @@ public final class Tasks {
             return Optional.empty();
         }
         Village here = village.get();
+        if (villager.isMerchant()) {
+            return Trade.visit(villager, level, here, unreachable);
+        }
         JobType duty = onDuty ? villager.job().orElse(null) : null;
         // An enemy comes before a meal.
         Optional<Task> fight = duty == JobType.GUARD ? fight(villager, level, here) : Optional.empty();
@@ -191,7 +194,7 @@ public final class Tasks {
     }
 
     /** A chest or barrel, not a furnace. */
-    private static Container chest(ServerLevel level, BlockPos pos) {
+    static Container chest(ServerLevel level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest ? chest : null;
     }
 
