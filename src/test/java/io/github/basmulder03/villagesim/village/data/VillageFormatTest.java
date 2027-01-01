@@ -3,8 +3,11 @@ package io.github.basmulder03.villagesim.village.data;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Village;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
@@ -18,11 +21,27 @@ import org.junit.jupiter.api.Test;
 class VillageFormatTest {
     private final Village village = new Village(UUID.randomUUID(), "Oakford", // Not Level.NETHER: loading Level needs a running mod loader.
             ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether")),
-            new BlockPos(1, -60, 3));
+            new BlockPos(1, -60, 3), Optional.of(UUID.randomUUID()), Set.of(UUID.randomUUID()),
+            Claims.around(BlockPos.ZERO, BlockPos.ZERO, 1));
 
     @Test
     void writtenVillageReadsBack() {
         assertEquals(village, VillageFormat.read(VillageFormat.write(village)).orElseThrow());
+    }
+
+    @Test
+    void versionOneVillagesGetNoOwnerAndAStartingClaim() {
+        CompoundTag old = VillageFormat.write(village);
+        old.remove("owner");
+        old.remove("members");
+        old.remove("chunks");
+        old.putInt(Migrations.VERSION_KEY, 1);
+
+        Village upgraded = VillageFormat.read(old).orElseThrow();
+
+        assertEquals(Optional.empty(), upgraded.owner());
+        assertEquals(25, upgraded.chunks().size());
+        assertTrue(upgraded.claims(village.center()));
     }
 
     @Test

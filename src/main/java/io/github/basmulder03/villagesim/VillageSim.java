@@ -6,7 +6,10 @@ import io.github.basmulder03.villagesim.debug.DebugLayers;
 import io.github.basmulder03.villagesim.debug.VillageLayer;
 import io.github.basmulder03.villagesim.debug.VillagerLayer;
 import io.github.basmulder03.villagesim.gametest.GameTests;
+import io.github.basmulder03.villagesim.registry.ModBlocks;
 import io.github.basmulder03.villagesim.registry.ModEntities;
+import io.github.basmulder03.villagesim.village.TownHallEvents;
+import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerConversion;
 import io.github.basmulder03.villagesim.wardrobe.Wardrobes;
 import net.neoforged.bus.api.IEventBus;
@@ -27,6 +30,10 @@ public final class VillageSim {
         container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
         //?}
         ModEntities.register(modBus);
+        ModBlocks.register(modBus);
+        NeoForge.EVENT_BUS.addListener(TownHallEvents::onPlace);
+        NeoForge.EVENT_BUS.addListener(TownHallEvents::onBreak);
+        NeoForge.EVENT_BUS.addListener(VillageStore::reset);
         NeoForge.EVENT_BUS.addListener(VillagerConversion::onJoin);
         NeoForge.EVENT_BUS.addListener(VillagerConversion::onTick);
         NeoForge.EVENT_BUS.addListener(VillagerConversion::onStopped);

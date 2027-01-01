@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "villagesim:block/town_hall_top",
+    "side": "villagesim:block/town_hall_side",
+    "bottom": "villagesim:block/town_hall_bottom"
+  }
+}

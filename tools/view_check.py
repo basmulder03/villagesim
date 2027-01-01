@@ -1,7 +1,7 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|townhall]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
-import os, pathlib, signal, subprocess, sys, time
+import os, pathlib, shutil, signal, subprocess, sys, time
 from PIL import ImageGrab
 import devserver
 
@@ -10,9 +10,8 @@ scene = sys.argv[3] if len(sys.argv) > 3 else "village"
 
 
 def village_scene(run):
-    run("villagesim village remove Oakford")
     run("execute positioned 8 140 8 run villagesim village create Oakford")
-    run("tp Dev -6 149 -10 facing 8 141 8")
+    run("tp Dev 8 200 -40 facing 8 141 8")  # high enough for the whole claim
     run("execute as Dev run villagesim debug village")
 
 
@@ -46,7 +45,17 @@ def sleep_scene(run):
     run("tp Dev 8 141.2 8 0 90")  # straight down
 
 
-SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene}
+def townhall_scene(run):
+    """The town hall block, and its item in a frame."""
+    clear_villagers(run)
+    run("kill @e[type=minecraft:item_frame]")
+    run("setblock 8 140 8 villagesim:town_hall")
+    run("setblock 6 140 9 minecraft:smooth_stone")
+    run("summon minecraft:item_frame 6 140 8 {Facing:2b,Item:{id:\"villagesim:town_hall\",count:1}}")
+    run("tp Dev 7.5 141 5 facing 7.5 140.3 8.5")
+
+
+SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "townhall": townhall_scene}
 
 
 def locked():
@@ -72,7 +81,8 @@ if not options.exists():
 
 signal.signal(signal.SIGTERM, lambda *_: sys.exit("terminated"))  # so the cleanup below still runs
 before = set(windows())
-with devserver.running(version) as run:
+shutil.rmtree(pathlib.Path("run") / version / "server" / "view-check", ignore_errors=True)  # a fresh world each time
+with devserver.running(version, "view-check") as run:
     client = subprocess.Popen(["./gradlew", f":{version}:runClient", "-PjoinServer=127.0.0.1:25598", "-q"],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     mine = None
@@ -85,7 +95,7 @@ with devserver.running(version) as run:
         else:
             sys.exit("the client did not join")
         # A flat platform high up, so terrain never hides the shapes.
-        for command in ["time set day", "weather clear", "gamemode spectator Dev", "tp Dev 8 150 8"]:
+        for command in ["op Dev", "time set day", "weather clear", "gamemode spectator Dev", "tp Dev 8 150 8"]:
             run(command)
         time.sleep(3)
         run("fill -6 139 -6 22 139 22 minecraft:smooth_stone")

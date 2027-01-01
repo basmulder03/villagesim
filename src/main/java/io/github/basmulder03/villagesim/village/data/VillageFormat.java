@@ -1,16 +1,29 @@
 package io.github.basmulder03.villagesim.village.data;
 
+import com.mojang.serialization.Codec;
+import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Village;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 
 /** The saved form of a village. Add a migration step here whenever the layout changes. */
 public final class VillageFormat {
-    public static final Migrations MIGRATIONS = new Migrations(List.of());
+    /** Schema 2 added ownership and claimed chunks. Version 1 villages get the old starting claim of radius 2. */
+    public static final Migrations MIGRATIONS = new Migrations(List.of(VillageFormat::addOwnershipAndClaim));
 
     private VillageFormat() {
+    }
+
+    private static CompoundTag addOwnershipAndClaim(CompoundTag tag) {
+        BlockPos center = BlockPos.CODEC.fieldOf("center").codec().parse(NbtOps.INSTANCE, tag).getOrThrow();
+        tag.put("members", new ListTag());
+        tag.put("chunks", Codec.LONG.listOf().encodeStart(NbtOps.INSTANCE, List.copyOf(Claims.around(center, center, 2)))
+                .getOrThrow());
+        return tag;
     }
 
     public static CompoundTag write(Village village) {

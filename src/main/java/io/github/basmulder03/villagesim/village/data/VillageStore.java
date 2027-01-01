@@ -4,8 +4,10 @@ import com.mojang.logging.LogUtils;
 import io.github.basmulder03.villagesim.village.Village;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -13,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
 /** All villages of a world: one file per village, plus an index of their ids. */
@@ -20,6 +23,7 @@ public final class VillageStore {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String INDEX = "villages";
     private static final Set<UUID> REPORTED = new HashSet<>();
+    private static final Map<UUID, Village> CACHE = new HashMap<>();
 
     private VillageStore() {
     }
@@ -35,12 +39,34 @@ public final class VillageStore {
     }
 
     public static Optional<Village> find(MinecraftServer server, UUID id) {
+        Village cached = CACHE.get(id);
+        if (cached != null) {
+            return Optional.of(cached);
+        }
         Optional<Village> village = TagData.read(server, name(id)).flatMap(VillageFormat::read);
+        village.ifPresent(found -> CACHE.put(id, found));
         if (village.isEmpty() && REPORTED.add(id)) {
             LOGGER.warn("Village {} cannot be read (damaged, or written by a newer version); its file is left alone",
                     id);
         }
         return village;
+    }
+
+    /** The village claiming this position, if any. */
+    public static Optional<Village> at(ServerLevel level, BlockPos pos) {
+        return all(level).stream().filter(village -> village.claims(pos)).findFirst();
+    }
+
+    /** Saves a changed village. */
+    public static void save(MinecraftServer server, Village village) {
+        TagData.write(server, name(village.id()), VillageFormat.write(village));
+        CACHE.put(village.id(), village);
+    }
+
+    /** Forgets cached data, so the next world in the same game reads its own. */
+    public static void reset(ServerStoppedEvent event) {
+        CACHE.clear();
+        REPORTED.clear();
     }
 
     /** Listed villages that cannot be read, in any dimension. Empty when the index itself cannot be read. */
@@ -49,11 +75,13 @@ public final class VillageStore {
     }
 
     /** Empty, and nothing written, when the index cannot be read: writing it would forget the other villages. */
-    public static Optional<Village> create(ServerLevel level, String name, BlockPos center) {
+    public static Optional<Village> create(ServerLevel level, String name, BlockPos center, Optional<UUID> owner,
+            Set<Long> chunks) {
         MinecraftServer server = level.getServer();
         return ids(server).map(existing -> {
-            Village village = new Village(UUID.randomUUID(), name, level.dimension(), center.immutable());
-            TagData.write(server, name(village.id()), VillageFormat.write(village));
+            Village village = new Village(UUID.randomUUID(), name, level.dimension(), center.immutable(), owner,
+                    Set.of(), chunks);
+            save(server, village);
             List<UUID> ids = new ArrayList<>(existing);
             ids.add(village.id());
             TagData.write(server, INDEX, VillageIndex.write(ids));

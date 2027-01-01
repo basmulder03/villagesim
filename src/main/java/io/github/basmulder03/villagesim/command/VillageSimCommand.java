@@ -4,6 +4,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.basmulder03.villagesim.debug.DebugLayers;
+import io.github.basmulder03.villagesim.config.ServerConfig;
+import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
@@ -16,37 +18,51 @@ import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** Operator commands: {@code /villagesim village create|list|remove} and {@code /villagesim debug <layer>}. */
+/** The {@code /villagesim} command tree. */
 public final class VillageSimCommand {
-    private static final int MAX_NAME = 64;
+    static final int MAX_NAME = 64;
 
     private VillageSimCommand() {
     }
 
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("villagesim")
-                .requires(VillageSimCommand::allowed)
                 .then(Commands.literal("village")
-                        .then(Commands.literal("create")
+                        // For everyone: about the village you stand in. Changes are checked against your role.
+                        .then(Commands.literal("info").executes(VillageMemberCommands::info))
+                        .then(Commands.literal("rename")
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .executes(VillageMemberCommands::rename)))
+                        .then(Commands.literal("member")
+                                .then(Commands.literal("add")
+                                        .then(Commands.argument("player", EntityArgument.player())
+                                                .executes(context -> VillageMemberCommands.member(context, true))))
+                                .then(Commands.literal("remove")
+                                        .then(Commands.argument("player", EntityArgument.player())
+                                                .executes(context -> VillageMemberCommands.member(context, false)))))
+                        // For operators.
+                        .then(Commands.literal("create").requires(VillageSimCommand::allowed)
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(VillageSimCommand::create)))
-                        .then(Commands.literal("list").executes(VillageSimCommand::list))
-                        .then(Commands.literal("remove")
+                        .then(Commands.literal("list").requires(VillageSimCommand::allowed)
+                                .executes(VillageSimCommand::list))
+                        .then(Commands.literal("remove").requires(VillageSimCommand::allowed)
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(VillageSimCommand::remove))))
-                .then(Commands.literal("action")
+                .then(Commands.literal("action").requires(VillageSimCommand::allowed)
                         .then(Commands.argument("action", StringArgumentType.word())
                                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(
                                         Arrays.stream(VillagerAction.values())
                                                 .map(value -> value.name().toLowerCase(Locale.ROOT)), builder))
                                 .executes(VillageSimCommand::action)))
-                .then(Commands.literal("debug")
+                .then(Commands.literal("debug").requires(VillageSimCommand::allowed)
                         .then(Commands.argument("layer", StringArgumentType.word())
                                 .suggests((context, builder) ->
                                         SharedSuggestionProvider.suggest(DebugLayers.names(), builder))
@@ -102,8 +118,9 @@ public final class VillageSimCommand {
             source.sendFailure(Component.translatable("commands.villagesim.name_too_long", MAX_NAME));
             return 0;
         }
-        Optional<Village> created = VillageStore.create(source.getLevel(), name,
-                BlockPos.containing(source.getPosition()));
+        BlockPos at = BlockPos.containing(source.getPosition());
+        Optional<Village> created = VillageStore.create(source.getLevel(), name, at, Optional.empty(),
+                Claims.around(at, at, ServerConfig.CLAIM_RADIUS.get()));
         if (created.isEmpty()) {
             source.sendFailure(Component.translatable("commands.villagesim.index_unreadable"));
             return 0;
