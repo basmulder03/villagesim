@@ -19,6 +19,8 @@ import io.github.basmulder03.villagesim.village.Site;
 import io.github.basmulder03.villagesim.work.Builds;
 import io.github.basmulder03.villagesim.work.MinePlan;
 import io.github.basmulder03.villagesim.work.Mining;
+import io.github.basmulder03.villagesim.work.Offline;
+import io.github.basmulder03.villagesim.village.History;
 import java.util.Map;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -439,6 +441,32 @@ final class WorkTests {
         wounded.tickCount = 600;
         wounded.aiStep();
         check(wounded.getHealth() == 11, "wounds do not heal");
+        scene.end();
+        helper.succeed();
+    }
+
+    /** Two days away: gathers at its usual rate, eats, is paid, and the builder gets on. */
+    static void offline(GameTestHelper helper) {
+        Scene scene = scene(helper, 120, JobType.BUILDER);
+        ServerLevel level = scene.level();
+        BlockPos.betweenClosed(scene.floor().offset(-4, 0, 3), scene.floor().offset(4, 0, 9))
+                .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+        Site site = new Site("house", 1, scene.floor().offset(0, 1, 3), 0, false);
+        Village village = scene.village().withSites(List.of(site))
+                .withHistory(new History(1, -1, Map.of("minecraft:wheat", 12), Map.of()));
+        VillageStore.save(level.getServer(), village);
+        stock(scene, Builds.needed(level, site));
+        scene.chest().setItem(20, new ItemStack(Items.BREAD, 3));
+        scene.worker().setSinceMeal(VillagerEntity.HUNGRY_AFTER);
+        int before = Builds.pending(level, site).size();
+        Offline.Report report = Offline.catchUp(level, village, 2);
+        check(report.gathered() == 24 && scene.chest().countItem(Items.WHEAT) == 24, "wrong harvest " + report);
+        check(report.meals() == 3 && !scene.worker().isHungry(), "wrong meals " + report);
+        check(report.worked() > 0 && Builds.pending(level, site).size() == before - report.worked(),
+                "nothing built " + report);
+        check(scene.worker().coins() > 0, "not paid");
+        BlockPos.betweenClosed(scene.floor().offset(-4, 0, 3), scene.floor().offset(4, 6, 9))
+                .forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
         scene.end();
         helper.succeed();
     }

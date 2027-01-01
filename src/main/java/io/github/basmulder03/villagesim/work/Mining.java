@@ -148,10 +148,11 @@ public final class Mining {
                         () -> Builds.fetch(Tasks.chest(level, chest), carried, item, LOAD)));
     }
 
-    private static void mine(VillagerEntity miner, ServerLevel level, BlockPos pos) {
+    static void mine(VillagerEntity miner, ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         List<ItemStack> drops = Block.getDrops(state, level, pos, null, miner, new ItemStack(Items.IRON_PICKAXE));
         level.destroyBlock(pos, false, miner);
+        Offline.gathered(miner, drops);
         for (ItemStack drop : Made.mark(drops)) {
             ItemStack left = miner.getInventory().addItem(drop);
             if (!left.isEmpty()) {

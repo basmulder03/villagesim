@@ -140,9 +140,7 @@ public final class Builds {
             SimpleContainer carried = builder.getInventory();
             for (Step step : steps) {
                 BlockPos stand = outside(level, site, step.pos());
-                if (unreachable.contains(stand) || !step.state().isAir() && !step.state().canSurvive(level, step.pos())
-                        || !level.isUnobstructed(step.state(), step.pos(), CollisionContext.empty())
-                        || second(step) != null && !level.getBlockState(second(step)).canBeReplaced()) {
+                if (unreachable.contains(stand) || !placeable(level, step)) {
                     continue;
                 }
                 Item item = step.state().getBlock().asItem();
@@ -193,7 +191,7 @@ public final class Builds {
         }
     }
 
-    private static void place(VillagerEntity builder, ServerLevel level, Step step) {
+    static void place(VillagerEntity builder, ServerLevel level, Step step) {
         BlockState state = step.state();
         Item item = state.getBlock().asItem();
         if (!state.isAir() && item != Items.AIR) {
@@ -210,6 +208,13 @@ public final class Builds {
             level.setBlock(second(step), state.setValue(BedBlock.PART, BedPart.HEAD), Block.UPDATE_ALL);
         }
         builder.addExperience(1);
+    }
+
+    /** Whether the block would stay there, with nobody and no player's block in its way. */
+    static boolean placeable(ServerLevel level, Step step) {
+        return (step.state().isAir() || step.state().canSurvive(level, step.pos()))
+                && level.isUnobstructed(step.state(), step.pos(), CollisionContext.empty())
+                && (second(step) == null || level.getBlockState(second(step)).canBeReplaced());
     }
 
     /** The cell a door or bed also takes, or null. */
