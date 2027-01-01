@@ -3,14 +3,18 @@ package io.github.basmulder03.villagesim.command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import io.github.basmulder03.villagesim.debug.DebugLayers;
+import io.github.basmulder03.villagesim.block.StructureTokenBlock;
+import io.github.basmulder03.villagesim.building.BuildingService;
 import io.github.basmulder03.villagesim.config.ServerConfig;
+import io.github.basmulder03.villagesim.debug.DebugLayers;
 import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Village;
+import io.github.basmulder03.villagesim.village.VillageService;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +25,7 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -62,11 +67,34 @@ public final class VillageSimCommand {
                                         Arrays.stream(VillagerAction.values())
                                                 .map(value -> value.name().toLowerCase(Locale.ROOT)), builder))
                                 .executes(VillageSimCommand::action)))
+                .then(Commands.literal("building").requires(VillageSimCommand::allowed)
+                        // Looks at the nearest token again, as right-clicking it would.
+                        .then(Commands.literal("check").executes(VillageSimCommand::checkBuilding)))
                 .then(Commands.literal("debug").requires(VillageSimCommand::allowed)
                         .then(Commands.argument("layer", StringArgumentType.word())
                                 .suggests((context, builder) ->
                                         SharedSuggestionProvider.suggest(DebugLayers.names(), builder))
                                 .executes(VillageSimCommand::debug))));
+    }
+
+    private static int checkBuilding(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel level = source.getLevel();
+        BlockPos from = BlockPos.containing(source.getPosition());
+        Optional<BlockPos> token = BlockPos.betweenClosedStream(from.offset(-8, -8, -8), from.offset(8, 8, 8))
+                .filter(pos -> level.getBlockState(pos).getBlock() instanceof StructureTokenBlock)
+                .map(BlockPos::immutable)
+                .min(Comparator.comparingDouble(pos -> pos.distSqr(from)));
+        if (token.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.villagesim.no_token"));
+            return 0;
+        }
+        StructureTokenBlock block = (StructureTokenBlock) level.getBlockState(token.get()).getBlock();
+        VillageService.Result result =
+                BuildingService.register(level, token.get(), block.type(), player.getUUID(), true);
+        source.sendSuccess(result::message, false);
+        return result.allowed() ? 1 : 0;
     }
 
     /** Development aid: makes the nearest villager within 8 blocks do something, to look at the animation. */

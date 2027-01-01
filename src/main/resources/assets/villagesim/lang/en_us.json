@@ -1,4 +1,5 @@
 {
+  "commands.villagesim.no_token": "No structure token within 8 blocks",
   "block.villagesim.town_hall_token": "Town Hall Token",
   "block.villagesim.home_token": "Home Token",
   "block.villagesim.storage_token": "Storage Token",

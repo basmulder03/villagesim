@@ -1,6 +1,7 @@
 package io.github.basmulder03.villagesim.building;
 
 import io.github.basmulder03.villagesim.block.StructureTokenBlock;
+import io.github.basmulder03.villagesim.recognition.RecognitionPayload;
 import io.github.basmulder03.villagesim.village.Claims;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.VillageService;
@@ -14,10 +15,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Registers the buildings that tokens mark, and keeps them up to date. Server side. */
 public final class BuildingService {
+    private static final double SHOW_RANGE = 48;
     private static int turn;
 
     private BuildingService() {
@@ -62,6 +66,9 @@ public final class BuildingService {
         }
         store(level, village.get().id(),
                 new Building(type.id(), token.immutable(), room.min(), room.max(), report.valid()));
+        if (report.valid() && level.getPlayerByUUID(player) instanceof ServerPlayer viewer) {
+            show(viewer, report);
+        }
         return new VillageService.Result(true, message);
     }
 
@@ -115,6 +122,16 @@ public final class BuildingService {
         if (!now.equals(building)) {
             store(level, village, now);
         }
+        if (now.valid() && !building.valid()) {
+            level.players().stream()
+                    .filter(viewer -> building.token().closerToCenterThan(viewer.position(), SHOW_RANGE))
+                    .forEach(viewer -> show(viewer, report));
+        }
+    }
+
+    private static void show(ServerPlayer viewer, BuildingCheck.Report report) {
+        report.room().ifPresent(room -> PacketDistributor.sendToPlayer(viewer,
+                new RecognitionPayload(room.min(), room.max(), report.found())));
     }
 
     /** Replaces the record of the same token. A village has one town hall. */
