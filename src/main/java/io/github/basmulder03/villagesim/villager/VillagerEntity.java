@@ -1,7 +1,16 @@
 package io.github.basmulder03.villagesim.villager;
 
+import io.github.basmulder03.villagesim.command.VillageSimCommand;
+import io.github.basmulder03.villagesim.item.ProfessionTokenItem;
+import io.github.basmulder03.villagesim.job.JobDefinition;
+import io.github.basmulder03.villagesim.job.JobService;
+import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.job.Skill;
 import io.github.basmulder03.villagesim.wardrobe.Outfit;
 import io.github.basmulder03.villagesim.wardrobe.Wardrobes;
+import java.util.Optional;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -46,6 +55,9 @@ public final class VillagerEntity extends PathfinderMob {
             SynchedEntityData.defineId(VillagerEntity.class, EntityDataSerializers.STRING);
 
     private Outfit outfit = Outfit.NONE;
+    // Server side only; clients see the job through the clothes.
+    private JobType job;
+    private int experience;
     private int actionTicksLeft;
     private VillagerAction previousAction = VillagerAction.IDLE;
     // No initializer: the data callback can run from the superclass constructor.
@@ -142,6 +154,7 @@ public final class VillagerEntity extends PathfinderMob {
         // Villagers from eggs, commands or older saves have no clothes yet.
         if (!level().isClientSide() && entityData.get(OUTFIT).isEmpty() && tickCount % 20 == 1) {
             dress(Wardrobes.DEFAULT);
+            wearWorkClothes();
         }
         if (!level().isClientSide() && actionTicksLeft > 0 && --actionTicksLeft == 0) {
             perform(VillagerAction.IDLE, 0);
@@ -160,6 +173,38 @@ public final class VillagerEntity extends PathfinderMob {
     /** Server side: picks new clothes from a theme's wardrobe. */
     public void dress(String theme) {
         setOutfit(Wardrobes.get(theme).pick(isFemale(), new java.util.Random(random.nextLong())));
+    }
+
+    public Optional<JobType> job() {
+        return Optional.ofNullable(job);
+    }
+
+    public int skillLevel() {
+        return Skill.level(experience);
+    }
+
+    public void addExperience(int amount) {
+        experience += amount;
+    }
+
+    /** Server side. Experience belongs to a profession, so a new one starts over. Puts on the work clothes. */
+    public void setJob(JobType given) {
+        job = given;
+        experience = 0;
+        wearWorkClothes();
+    }
+
+    private void wearWorkClothes() {
+        JobDefinition definition = job == null ? null : JobDefinition.DATA.all().get(job.id());
+        if (definition != null) {
+            setOutfit(outfit.wearing(Wardrobes.get(definition.wardrobe())
+                    .pick(isFemale(), new java.util.Random(random.nextLong()))));
+        }
+    }
+
+    private void readJob(String id, int saved) {
+        job = JobType.byId(id).orElse(null);
+        experience = saved;
     }
 
     public boolean isFemale() {
@@ -185,9 +230,20 @@ public final class VillagerEntity extends PathfinderMob {
         if (action() == VillagerAction.SLEEP) {
             return InteractionResult.PASS;
         }
-        if (!level().isClientSide()) {
+        ItemStack held = player.getItemInHand(hand);
+        if (player instanceof ServerPlayer server && hand == InteractionHand.MAIN_HAND) {
             getLookControl().setLookAt(player);
             perform(VillagerAction.TALK, 60);
+            if (held.getItem() instanceof ProfessionTokenItem token) {
+                JobService.Result result = JobService.assign(this, token.job(), player.getUUID(),
+                        VillageSimCommand.allowed(server.createCommandSourceStack()));
+                if (result.assigned() && !player.getAbilities().instabuild) {
+                    held.shrink(1);
+                }
+                server.sendSystemMessage(result.message());
+            } else {
+                server.sendSystemMessage(JobService.describe(this));
+            }
         }
         return InteractionResult.SUCCESS;
     }
@@ -211,6 +267,8 @@ public final class VillagerEntity extends PathfinderMob {
         output.putBoolean("female", isFemale());
         output.putBoolean("child", isBaby());
         output.putString("outfit", outfit.encode());
+        output.putString("job", job().map(JobType::id).orElse(""));
+        output.putInt("job_experience", experience);
     }
 
     @Override
@@ -219,6 +277,7 @@ public final class VillagerEntity extends PathfinderMob {
         setFemale(input.getBooleanOr("female", false));
         setChild(input.getBooleanOr("child", false));
         setOutfit(Outfit.decode(input.getStringOr("outfit", "")));
+        readJob(input.getStringOr("job", ""), input.getIntOr("job_experience", 0));
     }
     *///?} else {
     @Override
@@ -227,6 +286,8 @@ public final class VillagerEntity extends PathfinderMob {
         tag.putBoolean("female", isFemale());
         tag.putBoolean("child", isBaby());
         tag.putString("outfit", outfit.encode());
+        tag.putString("job", job().map(JobType::id).orElse(""));
+        tag.putInt("job_experience", experience);
     }
 
     @Override
@@ -235,6 +296,7 @@ public final class VillagerEntity extends PathfinderMob {
         setFemale(tag.getBoolean("female"));
         setChild(tag.getBoolean("child"));
         setOutfit(Outfit.decode(tag.getString("outfit")));
+        readJob(tag.getString("job"), tag.getInt("job_experience"));
     }
     //?}
 }

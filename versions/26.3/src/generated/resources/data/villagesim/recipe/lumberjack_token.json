@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "result": {
+    "id": "villagesim:lumberjack_token",
+    "count": 1
+  },
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:wooden_axe"
+  ]
+}

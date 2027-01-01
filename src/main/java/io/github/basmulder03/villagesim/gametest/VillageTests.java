@@ -3,6 +3,10 @@ package io.github.basmulder03.villagesim.gametest;
 //? if >=26.1 {
 /*import net.minecraft.world.item.DyeColor;
 *///?}
+import io.github.basmulder03.villagesim.job.JobDefinition;
+import io.github.basmulder03.villagesim.job.JobService;
+import io.github.basmulder03.villagesim.job.JobType;
+import java.util.Objects;
 import io.github.basmulder03.villagesim.block.StructureTokenBlock;
 import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.building.BuildingType;
@@ -223,6 +227,8 @@ final class VillageTests {
         command(founder, token, "villagesim village rename Oakford");
         check(VillageStore.at(level, token).orElseThrow().name().equals("Oakford"), "the owner could not rename");
 
+        professionToken(helper, level, founder, visitor, token);
+
         level.setBlockAndUpdate(home.offset(1, 1, 1), redBed().defaultBlockState()
                 .setValue(BedBlock.PART, BedPart.HEAD));
         check(!hang(level, visitor, home, BuildingType.HOME), "a visitor added a building");
@@ -256,6 +262,29 @@ final class VillageTests {
 
         VillageStore.remove(level.getServer(), village.id());
         helper.succeed();
+    }
+
+    /** Giving a job: who may, what changes, and that the recipe loaded. */
+    private static void professionToken(GameTestHelper helper, ServerLevel level, FakePlayer owner,
+            FakePlayer visitor, BlockPos inVillage) {
+        VillagerEntity villager = helper.spawnWithNoFreeWill(ModEntities.VILLAGER.get(), new BlockPos(1, 1, 0));
+        check(!JobService.assign(villager, JobType.FARMER, owner.getUUID(), false).assigned(),
+                "a job was given outside a village");
+        BlockPos home = villager.blockPosition();
+        villager.setPos(Vec3.atBottomCenterOf(inVillage));
+        check(!JobService.assign(villager, JobType.FARMER, visitor.getUUID(), false).assigned(),
+                "a visitor gave a job");
+        String face = villager.outfit().pieces().get(Slot.SKIN);
+        check(JobService.assign(villager, JobType.FARMER, owner.getUUID(), false).assigned(), "no job given");
+        check(villager.job().equals(Optional.of(JobType.FARMER)), "the job was not kept");
+        check("straw".equals(villager.outfit().pieces().get(Slot.HAT)), "a farmer has no straw hat");
+        check(Objects.equals(face, villager.outfit().pieces().get(Slot.SKIN)), "the face changed with the job");
+        for (JobType job : JobType.values()) {
+            check(JobDefinition.DATA.all().containsKey(job.id()), "a job definition did not load");
+            check(hasRecipe(level, job.id() + "_token"), "a profession token recipe did not load");
+        }
+        villager.discard();
+        villager.setPos(Vec3.atBottomCenterOf(home));
     }
 
     private static Block redBed() {

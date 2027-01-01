@@ -207,6 +207,19 @@ def pieces():
     yield "hat", "straw", None, lambda s: straw_hat(None, s)
 
 
+# Job theme -> the start of the names it wears, per clothing slot. Each job reads by its colours and hat.
+JOB_CLOTHES = {
+    "farmer": {"top": ("vest_ochre", "vest_green", "tunic_ochre"), "legs": ("trousers_brown", "skirt_ochre"),
+               "shoes": ("shoes_brown",), "hat": ("straw",)},
+    "lumberjack": {"top": ("vest_red", "tunic_red"), "legs": ("trousers_moss", "trousers_brown"),
+                   "shoes": ("shoes_black",), "hat": ("cap_green",)},
+    "cook": {"top": ("apron_grey", "apron_red"), "legs": ("trousers_black", "skirt_grey"), "hat": ("cap_grey",)},
+    "courier": {"top": ("tunic_blue",), "legs": ("trousers_black", "trousers_blue", "skirt_blue"),
+                "shoes": ("shoes_tan",), "hat": ("cap_blue",)},
+    "guard": {"top": ("tunic_grey",), "legs": ("trousers_black",), "shoes": ("shoes_black",), "hat": ("cap_red",)},
+}
+
+
 if __name__ == "__main__":
     shutil.rmtree(OUT, ignore_errors=True)
     slots = {}
@@ -218,4 +231,9 @@ if __name__ == "__main__":
         slots.setdefault(slot, []).append({"name": name} | ({"sex": sex} if sex else {}))
     WARDROBE.parent.mkdir(parents=True, exist_ok=True)
     WARDROBE.write_text(json.dumps({"chances": {"glasses": 0.15, "hat": 0.25}, "slots": slots}, indent=2) + "\n")
+    for theme, wanted in JOB_CLOTHES.items():
+        chosen = {slot: [piece for piece in names if slot not in wanted or piece["name"].startswith(wanted[slot])]
+                  for slot, names in slots.items()}
+        WARDROBE.with_name(f"{theme}.json").write_text(
+            json.dumps({"chances": {"glasses": 0.15, "hat": 1.0}, "slots": chosen}, indent=2) + "\n")
     print({slot: len(names) for slot, names in slots.items()})

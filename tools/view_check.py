@@ -1,4 +1,4 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, shutil, signal, subprocess, sys, time
@@ -75,7 +75,19 @@ def recognition_scene(run):
     return lambda: run("execute as Dev positioned 9 142 7 run villagesim building check")
 
 
-SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene}
+def jobs_scene(run):
+    """One villager per job in its work clothes, each with its profession token in a frame below."""
+    clear_villagers(run)
+    run("kill @e[type=minecraft:item_frame]")
+    run("fill 2 140 10 14 140 10 minecraft:smooth_stone")
+    for index, job in enumerate(["farmer", "lumberjack", "cook", "courier", "guard"]):
+        x = 13 - index * 2.5
+        run(f"summon villagesim:villager {x} 140 8 {{NoAI:1b,Rotation:[180f,0f],female:{index % 2}b,job:\"{job}\"}}")
+        run(f"summon minecraft:item_frame {int(x)} 140 9 {{Facing:2b,Item:{{id:\"villagesim:{job}_token\",count:1}}}}")
+    run("tp Dev 8 141.5 1.5 facing 8 140.8 8")
+
+
+SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene}
 
 
 def locked():
