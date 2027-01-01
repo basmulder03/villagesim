@@ -40,7 +40,8 @@ class JobTest {
         for (JobType job : JobType.values()) {
             JobDefinition definition = read("job/" + job.id(), JobDefinition.CODEC);
             Wardrobe wardrobe = read("wardrobe/" + definition.wardrobe(), Wardrobe.CODEC);
-            wardrobe.slots().forEach((slot, pieces) -> pieces.forEach(piece -> assertTrue(getClass().getResource(
+            wardrobe.slots().forEach((slot, pieces) -> pieces.forEach(piece -> assertTrue(
+                    Slot.valueOf(slot.toUpperCase(java.util.Locale.ROOT)).isShaped() || getClass().getResource(
                     "/assets/villagesim/textures/entity/villager/" + slot + "/" + piece.name() + ".png") != null,
                     job + " lists a missing piece " + piece.name())));
         }

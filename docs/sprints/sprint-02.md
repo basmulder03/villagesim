@@ -14,6 +14,8 @@ Status: in progress. Owner (2027-01-01): "continue as far as you can, I will rev
 | **2.5** | **Villagers close their eyes asleep and wear mixed clothing pieces (added by owner)** | Done |
 | 2.5a | Eyelids and blinking | Done |
 | 2.5b | Layered wardrobe, random outfit saved per villager, themes in data files | Done |
+| **2.6** | **Glasses and jewellery are 3D and fine-grained (added by owner)** | Done |
+| 2.6a | 3D glasses, earrings, pendant, bracelet, watch, at half-pixel scale | Done |
 | **2.3** | **I can found a village with a town hall** | Done |
 | 2.3a | Town hall block, generated data | Done |
 | 2.3b | Starting claim and expansion, no overlapping claims | Done |
@@ -39,6 +41,8 @@ Status: in progress. Owner (2027-01-01): "continue as far as you can, I will rev
 - Not checked: `village member add|remove` with a second real player.
 
 - 2027-01-01, owner: buildings are registered with tokens beside a door. The town hall block of 2.3a is replaced by a town hall token in sprint 3.
+
+- 2.6: glasses and jewellery are pixel pictures in `tools/accessories.py`, extruded at quarter-pixel size into `accessories.json`. One model part per piece, shown while worn, coloured from swatches on the skin sheet, so no extra draw passes. Watches go on the left arm, bracelets on the right.
 
 ## Blockers
 None. Note: the NVIDIA driver was updated without a reboot, so client checks use software rendering until the machine restarts.
