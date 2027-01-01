@@ -6,6 +6,10 @@ import java.util.Locale;
 public enum Slot {
     SKIN, LEGS, SHOES, TOP, HAIR, GLASSES, HAT;
 
+    public boolean isClothing() {
+        return this == LEGS || this == SHOES || this == TOP || this == HAT;
+    }
+
     public String key() {
         return name().toLowerCase(Locale.ROOT);
     }

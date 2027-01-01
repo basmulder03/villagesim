@@ -1,0 +1,167 @@
+{
+  "chances": {
+    "glasses": 0.15,
+    "hat": 1.0
+  },
+  "slots": {
+    "skin": [
+      {
+        "name": "fair_male",
+        "sex": "male"
+      },
+      {
+        "name": "fair_female",
+        "sex": "female"
+      },
+      {
+        "name": "tan_male",
+        "sex": "male"
+      },
+      {
+        "name": "tan_female",
+        "sex": "female"
+      },
+      {
+        "name": "brown_male",
+        "sex": "male"
+      },
+      {
+        "name": "brown_female",
+        "sex": "female"
+      }
+    ],
+    "hair": [
+      {
+        "name": "short_brown",
+        "sex": "male"
+      },
+      {
+        "name": "shaggy_brown",
+        "sex": "male"
+      },
+      {
+        "name": "balding_brown",
+        "sex": "male"
+      },
+      {
+        "name": "long_brown",
+        "sex": "female"
+      },
+      {
+        "name": "bun_brown",
+        "sex": "female"
+      },
+      {
+        "name": "short_black",
+        "sex": "male"
+      },
+      {
+        "name": "shaggy_black",
+        "sex": "male"
+      },
+      {
+        "name": "balding_black",
+        "sex": "male"
+      },
+      {
+        "name": "long_black",
+        "sex": "female"
+      },
+      {
+        "name": "bun_black",
+        "sex": "female"
+      },
+      {
+        "name": "short_blond",
+        "sex": "male"
+      },
+      {
+        "name": "shaggy_blond",
+        "sex": "male"
+      },
+      {
+        "name": "balding_blond",
+        "sex": "male"
+      },
+      {
+        "name": "long_blond",
+        "sex": "female"
+      },
+      {
+        "name": "bun_blond",
+        "sex": "female"
+      },
+      {
+        "name": "short_red",
+        "sex": "male"
+      },
+      {
+        "name": "shaggy_red",
+        "sex": "male"
+      },
+      {
+        "name": "balding_red",
+        "sex": "male"
+      },
+      {
+        "name": "long_red",
+        "sex": "female"
+      },
+      {
+        "name": "bun_red",
+        "sex": "female"
+      },
+      {
+        "name": "short_grey",
+        "sex": "male"
+      },
+      {
+        "name": "shaggy_grey",
+        "sex": "male"
+      },
+      {
+        "name": "balding_grey",
+        "sex": "male"
+      },
+      {
+        "name": "long_grey",
+        "sex": "female"
+      },
+      {
+        "name": "bun_grey",
+        "sex": "female"
+      }
+    ],
+    "legs": [
+      {
+        "name": "trousers_black"
+      }
+    ],
+    "top": [
+      {
+        "name": "tunic_grey"
+      }
+    ],
+    "hat": [
+      {
+        "name": "cap_red"
+      }
+    ],
+    "shoes": [
+      {
+        "name": "shoes_black"
+      }
+    ],
+    "glasses": [
+      {
+        "name": "round"
+      },
+      {
+        "name": "square"
+      },
+      {
+        "name": "monocle"
+      }
+    ]
+  }
+}
