@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /** The professions a token can give. Their hours, tool and clothing theme are in {@code data/villagesim/job}. */
 public enum JobType {
-    FARMER, LUMBERJACK, COOK, COURIER, GUARD, BUILDER;
+    FARMER, LUMBERJACK, COOK, COURIER, GUARD, BUILDER, MINER;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

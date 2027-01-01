@@ -106,7 +106,9 @@ public final class Builds {
                 continue;
             }
             List<String> lacking = new ArrayList<>();
-            needed(level, site).forEach((item, count) -> {
+            Map<Item, Integer> wanted = site.blueprint().equals(Mining.MINE) ? Mining.needed(level, site)
+                    : needed(level, site);
+            wanted.forEach((item, count) -> {
                 int held = Tasks.storage(level, village).stream()
                         .mapToInt(pos -> Tasks.chest(level, pos).countItem(item)).sum()
                         + Requests.villagers(level, village).stream()
@@ -126,7 +128,8 @@ public final class Builds {
     static Optional<Task> next(VillagerEntity builder, ServerLevel level, Village village, List<BlockPos> storage,
             Set<BlockPos> unreachable) {
         for (Site site : village.sites()) {
-            if (site.done()) {
+            // Mines are the miner's; a blueprint that no longer exists waits for its datapack.
+            if (site.done() || !Blueprint.DATA.all().containsKey(site.blueprint())) {
                 continue;
             }
             List<Step> steps = pending(level, site);
@@ -162,7 +165,25 @@ public final class Builds {
         return Optional.empty();
     }
 
-    private static void fetch(Container chest, SimpleContainer carried, Item item, int count) {
+    static Optional<Task> mine(VillagerEntity miner, ServerLevel level, Village village, List<BlockPos> storage,
+            Set<BlockPos> unreachable) {
+        for (Site site : village.sites()) {
+            if (site.done() || !site.blueprint().equals(Mining.MINE)) {
+                continue;
+            }
+            if (Mining.next(level, site).isEmpty()) {
+                finished(level, village, site);
+                continue;
+            }
+            Optional<Task> task = Mining.task(miner, level, site, storage, unreachable);
+            if (task.isPresent()) {
+                return task;
+            }
+        }
+        return Optional.empty();
+    }
+
+    static void fetch(Container chest, SimpleContainer carried, Item item, int count) {
         for (int slot = 0; slot < chest.getContainerSize() && count > 0; slot++) {
             if (chest.getItem(slot).is(item) && carried.canAddItem(chest.getItem(slot))) {
                 ItemStack taken = chest.removeItem(slot, count);

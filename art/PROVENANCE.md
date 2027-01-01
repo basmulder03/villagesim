@@ -16,3 +16,4 @@ run locally by `art/tools/gen_items.py`; background keyed out, scaled to 32x32, 
 | courier_token | prof_hauler | not recorded | not recorded |
 | guard_token | prof_guard | 2000 (2026-10-09) | round gold medallion coin with a shield and a sword, blue accents in the middle |
 | builder_token | builder_token | 2000 (2027-01-01) | art/prompts/tokens_jobs.json |
+| miner_token | miner_token | 2000 (2027-01-01) | art/prompts/tokens_jobs.json |

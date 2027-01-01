@@ -8,6 +8,8 @@ import io.github.basmulder03.villagesim.village.Site;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.work.Builds;
+import io.github.basmulder03.villagesim.work.MinePlan;
+import io.github.basmulder03.villagesim.work.Mining;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -38,12 +40,7 @@ final class BuildCommands {
         if (village.isEmpty()) {
             return 0;
         }
-        // The command's place and view, like the village it is looked up by: /execute can move them.
-        BlockPos from = BlockPos.containing(source.getPosition());
-        Direction facing = Direction.fromYRot(source.getRotation().y);
-        // Blueprints have their door to the north, which suits a player looking south.
-        int turns = Math.floorMod(facing.get2DDataValue() - Direction.SOUTH.get2DDataValue(), 4);
-        Site site = new Site(name, 1, from.relative(facing, 2), turns, false);
+        Site site = site(source, name);
         List<BlockPos> corners = corners(site, blueprint);
         if (!corners.stream().allMatch(village.get()::claims)) {
             return fail(source, "message.villagesim.build_outside");
@@ -57,6 +54,37 @@ final class BuildCommands {
         List<Site> sites = new ArrayList<>(village.get().sites());
         sites.add(site);
         return save(source, village.get().withSites(sites), site);
+    }
+
+    /** Orders a mine whose entrance is two blocks ahead, leading away from the view. */
+    static int mine(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        Optional<Village> village = member(source, source.getPlayerOrException());
+        if (village.isEmpty()) {
+            return 0;
+        }
+        Site site = site(source, Mining.MINE);
+        if (!MinePlan.slices().stream().flatMap(slice -> slice.open().stream())
+                .allMatch(spot -> village.get().claims(Mining.position(site, spot)))) {
+            return fail(source, "message.villagesim.build_outside");
+        }
+        if (village.get().sites().stream().anyMatch(other -> !other.done() && other.blueprint().equals(Mining.MINE))) {
+            return fail(source, "message.villagesim.build_overlap");
+        }
+        List<Site> sites = new ArrayList<>(village.get().sites());
+        sites.add(site);
+        VillageStore.save(source.getServer(), village.get().withSites(sites));
+        source.sendSuccess(() -> Component.translatable("message.villagesim.mine_ordered"), false);
+        return 1;
+    }
+
+    /** A new site two blocks ahead. The command's place and view, like the village it is looked up by. */
+    private static Site site(CommandSourceStack source, String name) {
+        BlockPos from = BlockPos.containing(source.getPosition());
+        Direction facing = Direction.fromYRot(source.getRotation().y);
+        // Blueprints have their door to the north, which suits a player looking south.
+        int turns = Math.floorMod(facing.get2DDataValue() - Direction.SOUTH.get2DDataValue(), 4);
+        return new Site(name, 1, from.relative(facing, 2), turns, false);
     }
 
     /** Raises the nearest finished building by one level. */

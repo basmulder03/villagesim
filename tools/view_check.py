@@ -1,4 +1,4 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories|work|guard|lunch|merchant|maze|paths|build]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories|work|guard|lunch|merchant|maze|paths|build|mine]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, shutil, signal, subprocess, sys, time
@@ -387,7 +387,52 @@ def build_scene(run):
     return watch
 
 
-SCENES = {"build": build_scene, "paths": paths_scene, "maze": maze_scene, "merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
+def mine_scene(run):
+    """A miner digs a mine; one side of the hill is then cut away to show it."""
+    clear_villagers(run)
+    run("kill @e[type=item]")
+    run("fill -6 123 -6 30 138 34 minecraft:stone")
+    run("fill -6 139 -6 30 139 34 minecraft:grass_block")
+    run("setblock 12 134 9 minecraft:water")
+    run("setblock 11 129 16 minecraft:lava")
+    for x, y, z in ((10, 133, 12), (10, 128, 18), (14, 128, 21), (7, 127, 19), (17, 128, 23)):
+        run(f"fill {x} {y} {z} {x} {y + 1} {z + 1} minecraft:iron_ore")
+    run("execute positioned 8 140 8 run villagesim village create Oakford")
+    run("fill -4 140 2 2 144 8 minecraft:oak_planks hollow")
+    run("fill -4 145 2 2 145 8 minecraft:dark_oak_slab")
+    run("setblock -1 141 2 minecraft:oak_door[half=lower,facing=south]")
+    run("setblock -1 142 2 minecraft:oak_door[half=upper,facing=south]")
+    run("setblock -3 141 4 minecraft:torch")
+    for x, item in ((-3, "oak_fence"), (-2, "oak_planks"), (0, "torch"), (1, "cobblestone")):
+        run(f"setblock {x} 141 7 minecraft:chest[facing=north]")
+        run(f"item replace block {x} 141 7 container.0 with minecraft:{item} 64")
+    run("setblock 0 142 1 villagesim:storage_token[facing=north,valid=false]")
+    print(run("execute positioned 0 142 1 run villagesim building check"))
+    print(run("execute positioned 12 140 2 rotated 0 0 as Dev run villagesim village mine"))
+    run("tp Dev 24 149 -6 facing 10 139 10")
+
+    def watch():
+        run("summon villagesim:villager 12 140 0 {job:\"miner\"}")
+        time.sleep(30)
+        shot(out.replace(".png", "_1.png"))
+        run("tick rate 100")
+        for i in range(8):
+            time.sleep(15)
+            run("time set 1000")
+        run("tick rate 20")
+        print(run("villagesim village requests"))
+        print(run("execute if block 12 128 19 minecraft:air"))
+        run("effect give Dev minecraft:night_vision infinite 0 true")
+        run("fill 13 123 -6 30 139 34 minecraft:air")
+        run("kill @e[type=item]")
+        run("tp Dev 30 134 14 facing 12 131 14")
+        time.sleep(5)
+        shot(out.replace(".png", "_2.png"))
+        return ""
+    return watch
+
+
+SCENES = {"mine": mine_scene, "build": build_scene, "paths": paths_scene, "maze": maze_scene, "merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
 
 
 def shot(path):
@@ -443,7 +488,7 @@ with devserver.running(version, "view-check") as run:
         before_shot = SCENES[scene](run)
         subprocess.run(["wmctrl", "-i", "-r", mine, "-b", "add,maximized_vert,maximized_horz"])
         subprocess.run(["wmctrl", "-i", "-a", mine])
-        time.sleep(15 if scene not in ("work", "guard", "lunch", "merchant", "maze", "paths", "build") else 1)
+        time.sleep(15 if scene not in ("work", "guard", "lunch", "merchant", "maze", "paths", "build", "mine") else 1)
         if before_shot:  # something short-lived: start it just before the picture
             print(before_shot().strip())
             time.sleep(2.5)

@@ -14,6 +14,8 @@ import io.github.basmulder03.villagesim.work.Trade;
 import io.github.basmulder03.villagesim.wear.Wear;
 import io.github.basmulder03.villagesim.village.Site;
 import io.github.basmulder03.villagesim.work.Builds;
+import io.github.basmulder03.villagesim.work.MinePlan;
+import io.github.basmulder03.villagesim.work.Mining;
 import java.util.Map;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -32,6 +34,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -352,6 +355,51 @@ final class WorkTests {
         check(level.getBlockState(changed).is(Blocks.GOLD_BLOCK), "a player block was replaced");
         check(level.getBlockState(door.offset(-2, 0, 0)).is(Blocks.OAK_LOG), "no corner post");
         BlockPos.betweenClosed(scene.floor().offset(-4, 0, 3), scene.floor().offset(4, 6, 9))
+                .forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        scene.end();
+        helper.succeed();
+    }
+
+    /** The miner digs a whole mine through stone, sealing water and lava and leaving a player block. */
+    static void miner(GameTestHelper helper) {
+        Scene scene = scene(helper, 200, JobType.MINER);
+        ServerLevel level = scene.level();
+        BlockPos floor = scene.floor();
+        BlockPos low = floor.offset(-11, -14, 2);
+        BlockPos high = floor.offset(11, 0, 28);
+        BlockPos.betweenClosed(low, high)
+                .forEach(pos -> level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS));
+        Site site = new Site(Mining.MINE, 1, floor.offset(0, 1, 3), 0, false);
+        Village village = scene.village().withSites(List.of(site));
+        VillageStore.save(level.getServer(), village);
+        BlockPos water = site.origin().offset(2, -3, 3);
+        BlockPos lava = site.origin().offset(0, -8, 5);
+        BlockPos chest = site.origin().offset(0, -2, 3);
+        BlockPos ore = site.origin().offset(-2, -5, 5);
+        level.setBlock(water, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(lava, Blocks.LAVA.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(chest.offset(0, 0, 0), Blocks.CHEST.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(ore, Blocks.IRON_ORE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        check(!Builds.missing(level, village).isEmpty(), "no materials asked for");
+        stock(scene, Map.of(Items.OAK_FENCE, 128, Items.OAK_PLANKS, 64, Items.TORCH, 64, Items.COBBLESTONE, 32));
+        runAll(scene, 3000);
+        check(Mining.next(level, site).isEmpty(), "unfinished: " + Mining.next(level, site));
+        check(VillageStore.find(level.getServer(), village.id()).orElseThrow().sites().getFirst().done(),
+                "the mine is not done");
+        for (MinePlan.Slice slice : MinePlan.slices()) {
+            for (MinePlan.Spot spot : slice.open()) {
+                BlockPos pos = Mining.position(site, spot);
+                check(level.getFluidState(pos).isEmpty(), "fluid in the mine at " + spot);
+                for (Direction direction : Direction.values()) {
+                    check(level.getFluidState(pos.relative(direction)).isEmpty(), "fluid beside " + spot);
+                }
+            }
+        }
+        check(level.getBlockState(chest).is(Blocks.CHEST), "a chest was dug up");
+        check(!level.getBlockState(ore).is(Blocks.IRON_ORE), "ore in the wall was left");
+        check(level.getBlockState(Mining.position(site, new MinePlan.Spot(4, -1, -4))).is(Blocks.OAK_FENCE),
+                "no support");
+        BlockPos.betweenClosed(low, high)
                 .forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
         scene.end();
         helper.succeed();

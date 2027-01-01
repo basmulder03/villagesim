@@ -108,6 +108,7 @@ public final class Tasks {
                 case COURIER -> collect(villager, level, here, unreachable);
                 case COOK -> cook(villager, level, storage);
                 case BUILDER -> Builds.next(villager, level, here, storage, unreachable);
+                case MINER -> Builds.mine(villager, level, here, storage, unreachable);
                 case GUARD -> Optional.empty();
             };
         }
