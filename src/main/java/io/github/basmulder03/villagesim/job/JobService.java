@@ -1,5 +1,6 @@
 package io.github.basmulder03.villagesim.job;
 
+import io.github.basmulder03.villagesim.village.Reputation;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
@@ -24,6 +25,9 @@ public final class JobService {
         }
         if (village.get().role(player) == Village.Role.VISITOR && !operator) {
             return refused("message.villagesim.not_your_village", village.get().name());
+        }
+        if (Reputation.outlaw(village.get(), player) && !operator) {
+            return refused("message.villagesim.outlaw", village.get().name());
         }
         if (villager.isMerchant()) {
             return refused("message.villagesim.merchant");

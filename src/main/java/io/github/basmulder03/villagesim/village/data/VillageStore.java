@@ -81,7 +81,7 @@ public final class VillageStore {
         return ids(server).map(existing -> {
             Village village = new Village(UUID.randomUUID(), name, level.dimension(), center.immutable(), owner,
                     Set.of(), chunks, List.of(), Village.STARTING_TREASURY, List.of(),
-                    Map.of(), List.of(), Map.of());
+                    Map.of(), List.of(), Map.of(), Map.of());
             save(server, village);
             List<UUID> ids = new ArrayList<>(existing);
             ids.add(village.id());

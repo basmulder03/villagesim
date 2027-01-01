@@ -3,6 +3,7 @@ package io.github.basmulder03.villagesim.command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.basmulder03.villagesim.village.Reputation;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.work.Builds;
@@ -28,6 +29,7 @@ final class VillageMemberCommands {
             source.sendSuccess(() -> Component.translatable("message.villagesim.info", village.name(),
                     village.chunks().size(), Component.translatable("role.villagesim."
                             + village.role(player.getUUID()).name().toLowerCase(Locale.ROOT))), false);
+            source.sendSuccess(() -> Reputation.describe(village, player.getUUID()), false);
             return 1;
         }).orElse(0);
     }

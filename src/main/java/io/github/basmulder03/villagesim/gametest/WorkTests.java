@@ -12,6 +12,7 @@ import io.github.basmulder03.villagesim.village.Economy;
 import io.github.basmulder03.villagesim.village.Housing;
 import io.github.basmulder03.villagesim.work.Trade;
 import io.github.basmulder03.villagesim.wear.Wear;
+import io.github.basmulder03.villagesim.village.Reputation;
 import io.github.basmulder03.villagesim.village.Site;
 import io.github.basmulder03.villagesim.work.Builds;
 import io.github.basmulder03.villagesim.work.MinePlan;
@@ -216,6 +217,15 @@ final class WorkTests {
         Task own = Tasks.find(guest, Set.of(), false).orElseThrow();
         own.finish().run();
         check(!guest.isHungry() && scene.stored(Items.BREAD) == 0, "the villager did not fetch a meal");
+        // Hurting a villager costs standing with the village, through the damage event.
+        var attacker = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(scene.level());
+        //? if >=26.1 {
+        /*guest.hurtServer(scene.level(), scene.level().damageSources().playerAttack(attacker), 1);
+        *///?} else {
+        guest.hurt(scene.level().damageSources().playerAttack(attacker), 1);
+        //?}
+        Village after = VillageStore.at(scene.level(), guest.blockPosition()).orElseThrow();
+        check(Reputation.of(after, attacker.getUUID()) == Reputation.HURT, "hurting cost nothing");
         guest.discard();
         scene.end();
         helper.succeed();

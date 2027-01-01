@@ -1,4 +1,10 @@
 {
+  "message.villagesim.reputation": "Your standing in %s: %s (%s)",
+  "message.villagesim.outlaw": "The people of %s will not take orders from you",
+  "rank.villagesim.outlaw": "outlaw",
+  "rank.villagesim.stranger": "stranger",
+  "rank.villagesim.friend": "friend",
+  "rank.villagesim.hero": "hero",
   "job.villagesim.miner": "miner",
   "item.villagesim.miner_token": "Miner Token",
   "message.villagesim.mine_ordered": "Mine ordered: the miner needs oak planks, fences, torches and cobblestone in storage",
