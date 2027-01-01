@@ -37,7 +37,7 @@ Release 1 (R1) is a small but complete village: farmer, lumberjack, miner, cook,
 - Follow Java best practices and Minecraft modding best practices.
 - All entities are animated very thoroughly: walking, idling, working, carrying, eating, sleeping, talking, fighting and mourning.
 
-**Definition of done:** acceptance criteria met, tests pass on every target version, works on a dedicated server, survives save and reload, no new tick-time regression, docs and sprint file updated, new entity actions animated.
+**Definition of done:** acceptance criteria met, tests pass on every target version, works on a dedicated server, survives save and reload, no new tick-time regression, docs and sprint file updated, new entity actions animated, new systems visible in the debug view.
 
 ## Release 1: stories and tasks
 
@@ -50,6 +50,8 @@ Release 1 (R1) is a small but complete village: farmer, lumberjack, miner, cook,
   - CI build matrix, unit tests, GameTest run, jar artifacts
 - [ ] **1.3 As a developer, village data survives restarts and upgrades.**
   - Per-village saved data with a schema version and migrations
+- [ ] **1.4 As a developer, I can see what the mod is doing.**
+  - Debug layers per player, server-sent shapes drawn on the client; every later system adds its layer
 
 ### E2 Villagers and village claim
 

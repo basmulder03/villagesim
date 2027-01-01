@@ -4,4 +4,4 @@ Checked 2027-01-01. The "latest" docs describe 26.1, not 26.3.
   https://docs.neoforged.net/docs/1.21.1/datastorage/saveddata , https://docs.neoforged.net/docs/datastorage/saveddata
 - GameTests: 1.21.1 uses @GameTest annotations; 26.x uses registered test functions plus test_instance data.
   https://docs.neoforged.net/docs/1.21.1/misc/gametest , https://docs.neoforged.net/docs/misc/gametest
-- GeckoLib (MIT): 4.9.6 for 1.21.1, 5.5.7 for 26.3 (https://api.modrinth.com/v2/project/geckolib/version). 4 and 5 are different major APIs.
+- Animation: no GeckoLib (owner: no external dependencies). Vanilla AnimationDefinition plus our own controller.
