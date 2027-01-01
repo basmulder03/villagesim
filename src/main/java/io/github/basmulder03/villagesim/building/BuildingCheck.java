@@ -27,8 +27,9 @@ public final class BuildingCheck {
     /**
      * @param room     absent when no closed room was found
      * @param problems why the room does not count, empty when it does
+     * @param found    the required blocks that are there, such as beds and work stations
      */
-    public record Report(Optional<RoomScanner.Room> room, List<Component> problems) {
+    public record Report(Optional<RoomScanner.Room> room, List<Component> problems, List<BlockPos> found) {
         public boolean valid() {
             return problems.isEmpty();
         }
@@ -54,7 +55,7 @@ public final class BuildingCheck {
         if (needed == null) {
             return failed("message.villagesim.no_requirements");
         }
-        return new Report(room, problems(level, room.get(), needed));
+        return new Report(room, problems(level, room.get(), needed), required(level, room.get(), needed));
     }
 
     private static List<Component> problems(Level level, RoomScanner.Room room, Requirements needed) {
@@ -76,6 +77,13 @@ public final class BuildingCheck {
             }
         }
         return problems;
+    }
+
+    private static List<BlockPos> required(Level level, RoomScanner.Room room, Requirements needed) {
+        return Stream.concat(room.inside().stream(), room.edge().stream())
+                .filter(pos -> needed.blocks().stream()
+                        .anyMatch(block -> matches(level.getBlockState(pos), block.match())))
+                .toList();
     }
 
     /** Everything in and around the room; a bed counts once. */
@@ -102,6 +110,6 @@ public final class BuildingCheck {
     }
 
     private static Report failed(String key) {
-        return new Report(Optional.empty(), List.of(Component.translatable(key)));
+        return new Report(Optional.empty(), List.of(Component.translatable(key)), List.of());
     }
 }

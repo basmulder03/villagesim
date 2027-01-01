@@ -8,7 +8,8 @@ Status: in progress.
 | 3.1a | Wall token beside a door: town hall, home, storage | Done |
 | 3.1b | Room detection and requirements from data files, errors in red | Done |
 | 3.1c | Buildings saved with the village (schema 3), claim grows over them, debug layer `buildings` | Done |
-| **3.2** | **I see that a building is recognised** | To do |
+| **3.2** | **I see that a building is recognised** | Done |
+| 3.2a | Outline sweep through walls, required blocks highlighted, both versions | Done |
 | **3.3** | **I can assign jobs with profession tokens** | To do |
 | **3.4** | **Farmer, lumberjack, cook, courier and guard do their work** | To do |
 
@@ -20,6 +21,8 @@ Status: in progress.
 - A valid town hall token founds the village or moves its center. Other tokens need a village that claims or borders them; visitors cannot add or take tokens.
 - One recorded building is looked at again each second; right-click checks at once.
 - A home needs one bed for now; "a bed per resident" follows when villagers get homes.
+- The effect plays for the player who hangs or checks a token, and for players within 48 blocks when a room starts to qualify. It lasts five seconds.
+- `/villagesim building check` (operator) checks the nearest token, like right-clicking it.
 
 ## Blockers
 None.

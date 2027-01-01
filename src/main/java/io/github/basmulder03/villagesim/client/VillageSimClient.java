@@ -2,6 +2,7 @@ package io.github.basmulder03.villagesim.client;
 
 import io.github.basmulder03.villagesim.VillageSim;
 import io.github.basmulder03.villagesim.debug.ReceivedShapes;
+import io.github.basmulder03.villagesim.recognition.Recognitions;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -19,6 +20,11 @@ public final class VillageSimClient {
         modBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) ->
                 event.registerLayerDefinition(VillagerRenderer.LAYER, VillagerParts::createLayer));
         NeoForge.EVENT_BUS.addListener(DebugDrawer::draw);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ReceivedShapes.clear());
+        //? if <26.1
+        NeoForge.EVENT_BUS.addListener(DebugDrawer::tick); // 26.3 ticks the effects while drawing
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            ReceivedShapes.clear();
+            Recognitions.clear();
+        });
     }
 }

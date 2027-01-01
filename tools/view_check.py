@@ -1,4 +1,4 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, shutil, signal, subprocess, sys, time
@@ -61,7 +61,21 @@ def tokens_scene(run):
     run("tp Dev 11 142.5 0 facing 11 141.5 8")
 
 
-SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene}
+def recognition_scene(run):
+    """A home hung by the player: the sweep and the highlighted bed must show through the walls."""
+    clear_villagers(run)
+    run("fill 4 140 8 12 144 15 minecraft:oak_planks hollow")
+    run("setblock 8 141 8 minecraft:oak_door[half=lower,facing=south]")
+    run("setblock 8 142 8 minecraft:oak_door[half=upper,facing=south]")
+    run("setblock 10 141 13 minecraft:torch")
+    run("setblock 6 141 12 minecraft:red_bed[part=head,facing=south]")
+    run("execute positioned 8 140 2 run villagesim village create Sweep")
+    run("setblock 9 142 7 villagesim:home_token[facing=north,valid=false]")
+    run("tp Dev 8 147 -2 facing 8 141.5 11")
+    return lambda: run("execute as Dev positioned 9 142 7 run villagesim building check")
+
+
+SCENES = {"village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene}
 
 
 def locked():
@@ -105,10 +119,13 @@ with devserver.running(version, "view-check") as run:
             run(command)
         time.sleep(3)
         run("fill -6 139 -6 22 139 22 minecraft:smooth_stone")
-        SCENES[scene](run)
+        before_shot = SCENES[scene](run)
         subprocess.run(["wmctrl", "-i", "-r", mine, "-b", "add,maximized_vert,maximized_horz"])
         subprocess.run(["wmctrl", "-i", "-a", mine])
         time.sleep(15)
+        if before_shot:  # something short-lived: start it just before the picture
+            print(before_shot().strip())
+            time.sleep(2.5)
         if locked():
             sys.exit("the screen got locked: no screenshot")
         _, x, y, w, h = windows()[mine]
