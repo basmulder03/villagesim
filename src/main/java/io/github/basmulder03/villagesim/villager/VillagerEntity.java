@@ -193,6 +193,10 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     public void aiStep() {
         super.aiStep();
         Wear.step(this);
+        // Wounds close slowly, as for a fed player; not for the dying.
+        if (!level().isClientSide() && tickCount % HEAL_EVERY == 0 && isAlive()) {
+            heal(1);
+        }
         // Villagers from eggs, commands or older saves have no clothes yet.
         if (!level().isClientSide() && entityData.get(OUTFIT).isEmpty() && tickCount % 20 == 1) {
             dress(Wardrobes.DEFAULT);

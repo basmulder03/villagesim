@@ -43,66 +43,66 @@ Release 1 (R1) is a small but complete village: farmer, lumberjack, miner, cook,
 
 ### E1 Foundation and pipeline
 
-- [ ] **1.1 As a developer, I can build jars for 1.21.1 and 26.3 from one codebase.**
+- [x] **1.1 As a developer, I can build jars for 1.21.1 and 26.3 from one codebase.**
   - Set up Gradle, NeoForge and Stonecutter
   - Add version-specific source handling and run configurations
-- [ ] **1.2 As a developer, every pull request is checked automatically.**
+- [x] **1.2 As a developer, every pull request is checked automatically.**
   - CI build matrix, unit tests, GameTest run, jar artifacts
-- [ ] **1.3 As a developer, village data survives restarts and upgrades.**
+- [x] **1.3 As a developer, village data survives restarts and upgrades.**
   - Per-village saved data with a schema version and migrations
-- [ ] **1.4 As a developer, I can see what the mod is doing.**
+- [x] **1.4 As a developer, I can see what the mod is doing.**
   - Debug layers per player, server-sent shapes drawn on the client; every later system adds its layer
 
 ### E2 Villagers and village claim
 
-- [ ] **2.1 As a player, I only meet mod villagers.**
+- [x] **2.1 As a player, I only meet mod villagers.**
   - Custom villager entity, convert natural and cured villagers, keep vanilla villages
-- [ ] **2.2 As a player, villagers have two separate arms and hold items.**
+- [x] **2.2 As a player, villagers have two separate arms and hold items.**
   - Model, renderer, male and female textures, thorough animations for every action
-- [ ] **2.3 As a player, I can found a village with a town hall.**
+- [x] **2.3 As a player, I can found a village with a town hall.**
   - Town hall block, starting claim, automatic expansion
-- [ ] **2.4 As a server owner, villages have owners and members.**
+- [x] **2.4 As a server owner, villages have owners and members.**
   - Permissions, multiple villages per player
 
 ### E3 Buildings and jobs
 
-- [ ] **3.1 As a player, I can mark a room with a structure token.**
+- [x] **3.1 As a player, I can mark a room with a structure token.**
   - The token hangs flat on a wall beside a door (no item frame); the room behind that door is checked
   - Room detection, requirement rules in data files, errors shown in red
   - Replaces the town hall block of 2.3: the town hall is registered with a token too
-- [ ] **3.2 As a player, I see that a building is recognised.**
+- [x] **3.2 As a player, I see that a building is recognised.**
   - Outline sweep, see-through walls, highlighted beds and work stations
-- [ ] **3.3 As a player, I can assign jobs with profession tokens.**
+- [x] **3.3 As a player, I can assign jobs with profession tokens.**
   - Job definitions in data files, work schedule, skill levels
-- [ ] **3.4 Farmer, lumberjack, cook, courier and guard do their work.**
+- [x] **3.4 Farmer, lumberjack, cook, courier and guard do their work.**
   - One behaviour and one GameTest per job
 
 ### E4 Storage, requests and basic economy
 
-- [ ] **4.1 As a villager, I can request items and get them delivered.**
+- [x] **4.1 As a villager, I can request items and get them delivered.**
   - Central storage, request queue, sub-requests, player fallback
-- [ ] **4.2 As a villager, I earn a salary and buy what I need.**
+- [x] **4.2 As a villager, I earn a salary and buy what I need.**
   - Player and villager wallets, treasury, transaction log
-- [ ] **4.3 As a player, I can sell surplus and collect money.**
+- [x] **4.3 As a player, I can sell surplus and collect money.**
   - Travelling merchant, keep amounts, income tax, rent
-- [ ] **4.4 As a player, unpaid salaries have consequences.**
+- [x] **4.4 As a player, unpaid salaries have consequences.**
   - Arrears, slower work or strike per job, repayment
 
 ### E5 Pathfinding and performance
 
-- [ ] **5.1 Villagers cross a large village reliably.**
+- [x] **5.1 Villagers cross a large village reliably.**
   - Region and portal graph, hierarchical A\*, local updates
-- [ ] **5.2 The server stays fast with many villagers.**
+- [x] **5.2 The server stays fast with many villagers.**
   - Time budget, caches, flow fields, background search, level of detail
   - Load test with 500 villagers, target under 10 ms per tick
-- [ ] **5.3 As a player, worn paths form and give a speed bonus.**
+- [x] **5.3 As a player, worn paths form and give a speed bonus.**
   - Traffic counters, wear stages, recovery, config switch
 
 ### E6 Builder and miner
 
-- [ ] **6.1 As a player, I can order a building or upgrade.**
+- [x] **6.1 As a player, I can order a building or upgrade.**
   - Blueprint format with levels, material requests, step-by-step placing
-- [ ] **6.2 As a player, my miner digs a safe mine.**
+- [x] **6.2 As a player, my miner digs a safe mine.**
   - Staircase and branches, supports, torches, lava and water handling
 
 ## Later releases
