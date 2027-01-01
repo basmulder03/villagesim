@@ -74,6 +74,9 @@ public final class GameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> BUILD =
             FUNCTIONS.register("builder_works", () -> WorkTests::builder);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> MINE =
+            FUNCTIONS.register("miner_works", () -> WorkTests::miner);
+
     public static void register(IEventBus modBus) {
         FUNCTIONS.register(modBus);
         modBus.addListener(GameTests::registerTests);
@@ -98,6 +101,7 @@ public final class GameTests {
         add(event, environment, ROUTE);
         add(event, environment, WEAR);
         add(event, environment, BUILD);
+        add(event, environment, MINE);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment,
@@ -189,6 +193,11 @@ public final class GameTests {
     @GameTest(template = "empty")
     public static void builderWorks(GameTestHelper helper) {
         WorkTests.builder(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void minerWorks(GameTestHelper helper) {
+        WorkTests.miner(helper);
     }
     //?}
 }

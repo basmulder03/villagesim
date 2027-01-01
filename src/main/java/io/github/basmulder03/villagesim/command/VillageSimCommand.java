@@ -61,6 +61,7 @@ public final class VillageSimCommand {
                                                 Blueprint.DATA.all().keySet(), builder))
                                         .executes(BuildCommands::order)))
                         .then(Commands.literal("upgrade").executes(BuildCommands::upgrade))
+                        .then(Commands.literal("mine").executes(BuildCommands::mine))
                         .then(Commands.literal("treasury").executes(MoneyCommands::treasury)
                                 .then(Commands.literal("deposit")
                                         .then(Commands.argument("coins", IntegerArgumentType.integer(1))

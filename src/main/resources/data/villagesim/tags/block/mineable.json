@@ -1,0 +1,13 @@
+{
+  "values": [
+    "#minecraft:base_stone_overworld",
+    "#minecraft:dirt",
+    "#c:ores",
+    "#c:cobblestones",
+    "#c:gravels",
+    "#c:sands",
+    "#c:sandstone/blocks",
+    "minecraft:grass_block",
+    "minecraft:clay"
+  ]
+}
