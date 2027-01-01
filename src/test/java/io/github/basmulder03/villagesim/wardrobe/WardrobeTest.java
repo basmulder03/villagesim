@@ -66,6 +66,21 @@ class WardrobeTest {
     }
 
     @Test
+    void extrasAreTheExceptionNotTheRule() throws IOException {
+        Wardrobe wardrobe = bundled();
+        Random random = new Random(3);
+        int none = 0;
+        int several = 0;
+        for (int i = 0; i < 1000; i++) {
+            long extras = wardrobe.pick(i % 2 == 0, random).pieces().keySet().stream().filter(Slot::isShaped).count();
+            none += extras == 0 ? 1 : 0;
+            several += extras >= 3 ? 1 : 0;
+        }
+        assertTrue(none > 550, "too few without extras: " + none);
+        assertTrue(several < 20, "too many loaded with extras: " + several);
+    }
+
+    @Test
     void outfitTextSurvivesARoundTripAndDropsRubbish() throws IOException {
         Outfit outfit = bundled().pick(true, new Random(2));
         assertEquals(outfit, Outfit.decode(outfit.encode()));

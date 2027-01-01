@@ -1,9 +1,9 @@
 {
   "chances": {
-    "glasses": 0.2,
-    "earrings": 0.3,
-    "pendant": 0.2,
-    "wrist": 0.35,
+    "glasses": 0.12,
+    "earrings": 0.15,
+    "pendant": 0.08,
+    "wrist": 0.12,
     "hat": 1.0
   },
   "slots": {

@@ -191,8 +191,8 @@ def pieces():
     yield "hat", "straw", None, lambda s: straw_hat(None, s)
 
 
-# How often the extras are worn.
-CHANCES = {"glasses": 0.2, "earrings": 0.3, "pendant": 0.2, "wrist": 0.35}
+# How often the extras are worn. Kept low: most villagers have none, so the ones who do stand out.
+CHANCES = {"glasses": 0.12, "earrings": 0.15, "pendant": 0.08, "wrist": 0.12}
 
 
 # Job theme -> the start of the names it wears, per clothing slot. Each job reads by its colours and hat.
