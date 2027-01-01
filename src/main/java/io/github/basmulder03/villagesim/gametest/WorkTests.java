@@ -401,6 +401,11 @@ final class WorkTests {
                 "no support");
         BlockPos.betweenClosed(low, high)
                 .forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        VillagerEntity wounded = scene.worker();
+        wounded.setHealth(10);
+        wounded.tickCount = 600;
+        wounded.aiStep();
+        check(wounded.getHealth() == 11, "wounds do not heal");
         scene.end();
         helper.succeed();
     }

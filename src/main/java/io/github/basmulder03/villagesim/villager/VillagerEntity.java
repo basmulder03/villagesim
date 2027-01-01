@@ -80,6 +80,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     private int sinceMeal;
     /** One day of work between salaries. */
     public static final int PAY_EVERY = 24000;
+    private static final int HEAL_EVERY = 600;
     private static final int PAY_RETRY = 600;
     private int sincePay;
     private int coins;
