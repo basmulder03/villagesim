@@ -5,6 +5,9 @@ import io.github.basmulder03.villagesim.debug.VillageLayer;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageFormat;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
+import io.github.basmulder03.villagesim.registry.ModEntities;
+import io.github.basmulder03.villagesim.villager.VillagerAction;
+import io.github.basmulder03.villagesim.villager.VillagerEntity;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -16,6 +19,15 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.AABB;
+//? if >=26.1 {
+/*import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.npc.villager.Villager;
+*///?} else {
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.Villager;
+//?}
 import net.minecraft.world.phys.Vec3;
 
 /** Test bodies shared by both versions; each version registers them its own way. */
@@ -61,6 +73,50 @@ final class VillageTests {
                 .noneMatch(shape -> shape.text().startsWith("Layer")), "distant village is shown");
         VillageStore.remove(level.getServer(), village.id());
         helper.succeed();
+    }
+
+    static void vanillaVillagerIsReplaced(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        //? if >=26.1 {
+        /*Villager vanilla = new Villager(EntityTypes.VILLAGER, level);
+        *///?} else {
+        Villager vanilla = new Villager(EntityType.VILLAGER, level);
+        //?}
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        vanilla.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        vanilla.setCustomName(Component.literal("Bob"));
+        vanilla.setNoGravity(true);
+        level.addFreshEntity(vanilla);
+        helper.succeedWhen(() -> {
+            AABB around = new AABB(at).inflate(2);
+            expect(helper, level.getEntitiesOfClass(Villager.class, around).isEmpty(), "vanilla villager remains");
+            expect(helper, level.getEntitiesOfClass(VillagerEntity.class, around).stream()
+                    .anyMatch(ours -> ours.hasCustomName() && "Bob".equals(ours.getCustomName().getString())),
+                    "no mod villager with the same name");
+        });
+    }
+
+    static void actionsEndAndSync(GameTestHelper helper) {
+        VillagerEntity villager = new VillagerEntity(ModEntities.VILLAGER.get(), helper.getLevel());
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        villager.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        villager.setNoGravity(true);
+        helper.getLevel().addFreshEntity(villager);
+        villager.perform(VillagerAction.EAT, 5);
+        check(villager.action() == VillagerAction.EAT, "action did not start");
+        helper.succeedWhen(() -> {
+            expect(helper, villager.action() == VillagerAction.IDLE, "action did not end");
+            villager.discard();
+        });
+    }
+
+    /** A check that {@code succeedWhen} retries. */
+    private static void expect(GameTestHelper helper, boolean condition, String message) {
+        //? if >=26.1 {
+        /*helper.assertTrue(condition, Component.literal(message));
+        *///?} else {
+        helper.assertTrue(condition, message);
+        //?}
     }
 
     private static void check(boolean condition, String message) {

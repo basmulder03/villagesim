@@ -9,4 +9,4 @@ description: Use before marking a task or story Done: build and test both Minecr
 
 Gradle itself runs on Java 25 (`gradle/gradle-daemon-jvm.properties`).
 4. Saved data changed: `python3 tools/persistence_check.py` (restart, 1.21.1 to 26.3 world upgrade, damaged index).
-5. Debug view, when drawing changed: `python3 tools/view_check.py <v> out.png` and look at the picture (needs an unlocked screen).
+5. Anything visible changed: `python3 tools/view_check.py <v> out.png [village|villagers]` and look at the picture (needs an unlocked screen). If the client cannot create a GL context (driver updated, no reboot yet), prefix `__GLX_VENDOR_LIBRARY_NAME=mesa LIBGL_ALWAYS_SOFTWARE=1`.

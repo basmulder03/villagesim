@@ -1,11 +1,17 @@
 package io.github.basmulder03.villagesim;
 
 import io.github.basmulder03.villagesim.command.VillageSimCommand;
+import io.github.basmulder03.villagesim.config.ServerConfig;
 import io.github.basmulder03.villagesim.debug.DebugLayers;
 import io.github.basmulder03.villagesim.debug.VillageLayer;
+import io.github.basmulder03.villagesim.debug.VillagerLayer;
 import io.github.basmulder03.villagesim.gametest.GameTests;
+import io.github.basmulder03.villagesim.registry.ModEntities;
+import io.github.basmulder03.villagesim.villager.VillagerConversion;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 
 /** Mod entry point, loaded on both sides. */
@@ -13,7 +19,17 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class VillageSim {
     public static final String MOD_ID = "villagesim";
 
-    public VillageSim(IEventBus modBus) {
+    public VillageSim(IEventBus modBus, ModContainer container) {
+        //? if >=26.1 {
+        /*container.registerConfig(ModConfig.Type.SYNCED, ServerConfig.SPEC);
+        *///?} else {
+        container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
+        //?}
+        ModEntities.register(modBus);
+        NeoForge.EVENT_BUS.addListener(VillagerConversion::onJoin);
+        NeoForge.EVENT_BUS.addListener(VillagerConversion::onTick);
+        NeoForge.EVENT_BUS.addListener(VillagerConversion::onStopped);
+        DebugLayers.register("villagers", VillagerLayer::shapes);
         GameTests.register(modBus);
         NeoForge.EVENT_BUS.addListener(VillageSimCommand::register);
         DebugLayers.register("village", VillageLayer::shapes);

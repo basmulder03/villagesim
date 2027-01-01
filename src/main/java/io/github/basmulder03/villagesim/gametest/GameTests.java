@@ -37,6 +37,11 @@ public final class GameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> VILLAGE_LAYER =
             FUNCTIONS.register("village_layer", () -> VillageTests::villageLayerLabelsNearbyVillages);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> REPLACED =
+            FUNCTIONS.register("villager_replaced", () -> VillageTests::vanillaVillagerIsReplaced);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> ACTIONS =
+            FUNCTIONS.register("villager_actions", () -> VillageTests::actionsEndAndSync);
+
     public static void register(IEventBus modBus) {
         FUNCTIONS.register(modBus);
         modBus.addListener(GameTests::registerTests);
@@ -47,6 +52,8 @@ public final class GameTests {
                 event.registerEnvironment(Identifier.fromNamespaceAndPath(VillageSim.MOD_ID, "default"));
         add(event, environment, VILLAGE_STORED);
         add(event, environment, VILLAGE_LAYER);
+        add(event, environment, REPLACED);
+        add(event, environment, ACTIONS);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment,
@@ -68,6 +75,16 @@ public final class GameTests {
     @GameTest(template = "empty")
     public static void villageLayer(GameTestHelper helper) {
         VillageTests.villageLayerLabelsNearbyVillages(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void villagerReplaced(GameTestHelper helper) {
+        VillageTests.vanillaVillagerIsReplaced(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void villagerActions(GameTestHelper helper) {
+        VillageTests.actionsEndAndSync(helper);
     }
     //?}
 }

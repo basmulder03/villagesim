@@ -1,4 +1,4 @@
-"""Screenshot of the village debug layer in a real client. Usage: python3 tools/view_check.py VERSION OUT.png
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, signal, subprocess, sys, time
@@ -6,6 +6,32 @@ from PIL import ImageGrab
 import devserver
 
 version, out = sys.argv[1], sys.argv[2]
+scene = sys.argv[3] if len(sys.argv) > 3 else "village"
+
+
+def village_scene(run):
+    run("villagesim village remove Oakford")
+    run("execute positioned 8 140 8 run villagesim village create Oakford")
+    run("tp Dev -6 149 -10 facing 8 141 8")
+    run("execute as Dev run villagesim debug village")
+
+
+def villagers_scene(run):
+    """One villager per action in a row, men and women alternating, plus a child."""
+    run("kill @e[type=villagesim:villager]")
+    actions = ["idle", "work", "carry", "eat", "talk", "fight", "mourn", "sleep"]
+    tools = {"work": "iron_hoe", "carry": "oak_log", "eat": "bread", "fight": "iron_sword"}
+    for index, action in enumerate(actions):
+        x = 14 - index * 1.7
+        run(f"summon villagesim:villager {x} 140 8 {{NoAI:1b,Rotation:[180f,0f],female:{index % 2}b,Tags:[\"{action}\"]}}")
+        if action in tools:
+            run(f"item replace entity @e[tag={action},limit=1] weapon.mainhand with minecraft:{tools[action]}")
+        print(action, run(f"execute positioned {x} 140 8 run villagesim action {action}"))
+    run("summon villagesim:villager 0 140 8 {NoAI:1b,Rotation:[180f,0f],female:1b,child:1b}")
+    run("tp Dev 8 141 0.5 facing 7.5 140.8 8")
+
+
+SCENES = {"village": village_scene, "villagers": villagers_scene}
 
 
 def locked():
@@ -44,14 +70,11 @@ with devserver.running(version) as run:
         else:
             sys.exit("the client did not join")
         # A flat platform high up, so terrain never hides the shapes.
-        for command in ["time set day", "weather clear", "gamemode spectator Dev", "tp Dev 8 150 8",
-                        "villagesim village remove Oakford"]:
+        for command in ["time set day", "weather clear", "gamemode spectator Dev", "tp Dev 8 150 8"]:
             run(command)
         time.sleep(3)
-        print(run("fill -6 139 -6 22 139 22 minecraft:smooth_stone"))
-        print(run("execute positioned 8 140 8 run villagesim village create Oakford"))
-        run("tp Dev -6 149 -10 facing 8 141 8")
-        print(run("execute as Dev run villagesim debug village"))
+        run("fill -6 139 -6 22 139 22 minecraft:smooth_stone")
+        SCENES[scene](run)
         subprocess.run(["wmctrl", "-i", "-r", mine, "-b", "add,maximized_vert,maximized_horz"])
         subprocess.run(["wmctrl", "-i", "-a", mine])
         time.sleep(15)
