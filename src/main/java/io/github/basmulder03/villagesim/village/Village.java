@@ -21,7 +21,7 @@ import net.minecraft.world.level.Level;
 /** One village. Every change to these fields needs a step in {@code VillageFormat}. */
 public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockPos center, Optional<UUID> owner,
         Set<UUID> members, Set<Long> chunks, List<Building> buildings, long treasury, List<Transaction> log,
-        Map<String, Integer> keep, List<Site> sites) {
+        Map<String, Integer> keep, List<Site> sites, Map<String, Integer> glut) {
     /** What a new village, and one from before the treasury, starts with. */
     public static final long STARTING_TREASURY = 500;
     private static final int LOG_SIZE = 50;
@@ -40,11 +40,12 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
             Codec.LONG.fieldOf("treasury").forGetter(Village::treasury),
             Transaction.CODEC.listOf().fieldOf("log").forGetter(Village::log),
             Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("keep").forGetter(Village::keep),
-            Site.CODEC.listOf().fieldOf("sites").forGetter(Village::sites))
+            Site.CODEC.listOf().fieldOf("sites").forGetter(Village::sites),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("glut").forGetter(Village::glut))
             .apply(village, (id, name, dimension, center, owner, members, chunks, buildings, treasury, log,
-                    keep, sites) ->
+                    keep, sites, glut) ->
                     new Village(id, name, dimension, center, owner, new HashSet<>(members), new HashSet<>(chunks),
-                            buildings, treasury, log, keep, sites)));
+                            buildings, treasury, log, keep, sites, glut)));
 
     public Village {
         members = Set.copyOf(members);
@@ -54,6 +55,7 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
         log = List.copyOf(log);
         keep = Map.copyOf(keep);
         sites = List.copyOf(sites);
+        glut = Map.copyOf(glut);
     }
 
     public Role role(UUID player) {
@@ -69,17 +71,17 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
 
     public Village withName(String newName) {
         return new Village(id, newName, dimension, center, owner, members, chunks, buildings, treasury, log,
-                keep, sites);
+                keep, sites, glut);
     }
 
     public Village withCenter(BlockPos newCenter) {
         return new Village(id, name, dimension, newCenter.immutable(), owner, members, chunks, buildings, treasury,
-                log, keep, sites);
+                log, keep, sites, glut);
     }
 
     public Village withOwner(UUID newOwner) {
         return new Village(id, name, dimension, center, Optional.of(newOwner), members, chunks, buildings, treasury,
-                log, keep, sites);
+                log, keep, sites, glut);
     }
 
     public Village withMember(UUID player, boolean present) {
@@ -90,17 +92,17 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
             changed.remove(player);
         }
         return new Village(id, name, dimension, center, owner, changed, chunks, buildings, treasury, log,
-                keep, sites);
+                keep, sites, glut);
     }
 
     public Village withChunks(Set<Long> added) {
         Set<Long> all = new HashSet<>(chunks);
         all.addAll(added);
-        return new Village(id, name, dimension, center, owner, members, all, buildings, treasury, log, keep, sites);
+        return new Village(id, name, dimension, center, owner, members, all, buildings, treasury, log, keep, sites, glut);
     }
 
     public Village withBuildings(List<Building> replaced) {
-        return new Village(id, name, dimension, center, owner, members, chunks, replaced, treasury, log, keep, sites);
+        return new Village(id, name, dimension, center, owner, members, chunks, replaced, treasury, log, keep, sites, glut);
     }
 
     /** The village after its treasury gained {@code amount} (negative to pay). Only the latest entries are kept. */
@@ -108,7 +110,7 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
         List<Transaction> entries = new ArrayList<>(log);
         entries.add(new Transaction(amount, reason, who));
         return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury + amount,
-                entries.subList(Math.max(0, entries.size() - LOG_SIZE), entries.size()), keep, sites);
+                entries.subList(Math.max(0, entries.size() - LOG_SIZE), entries.size()), keep, sites, glut);
     }
 
     /** How much of an item the storage holds on to before the merchant may buy the rest. */
@@ -116,11 +118,17 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
         Map<String, Integer> changed = new HashMap<>(keep);
         changed.put(item, amount);
         return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury, log,
-                changed, sites);
+                changed, sites, glut);
     }
 
     public Village withSites(List<Site> replaced) {
         return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury, log, keep,
-                replaced);
+                replaced, glut);
+    }
+
+    /** Lots of each item recently sold, which lower what the merchant pays. */
+    public Village withGlut(Map<String, Integer> sold) {
+        return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury, log, keep, sites,
+                sold);
     }
 }

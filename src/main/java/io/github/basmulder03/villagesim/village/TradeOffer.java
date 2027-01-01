@@ -22,6 +22,16 @@ public record TradeOffer(String item, int per, int price, int keep) {
 
     public static final JsonData<TradeOffer> DATA = new JsonData<>("trade", CODEC);
 
+    /** Percent of the price paid when this many lots were sold recently: a point less per lot, at least half. */
+    public static int percent(int glut) {
+        return Math.max(50, 100 - glut);
+    }
+
+    /** Coins for some lots, rounded up so goods are never taken for nothing. */
+    public long pay(int lots, int glut) {
+        return ((long) lots * price * percent(glut) + 99) / 100;
+    }
+
     /** How many lots of {@code per} can be sold from {@code stored} without going below {@code kept}. */
     public int lots(int stored, int kept) {
         return Math.max(0, stored - kept) / per;
