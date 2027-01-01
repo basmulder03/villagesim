@@ -18,6 +18,8 @@ public final class Reputation {
     public static final int FED = 2;
     public static final int HURT = -5;
     public static final int KILLED = -20;
+    /** A day with a loan past its term, on top of the day's recovery. */
+    public static final int OVERDUE = -3;
     private static final int DAY = 24000;
     private static long day = -1;
 
@@ -91,15 +93,28 @@ public final class Reputation {
         }
     }
 
+    /** Bad names wear off, loans earn interest, and an overdue loan costs standing. */
+    public static Village dayLater(Village village) {
+        Map<UUID, Integer> standing = new HashMap<>(village.reputation());
+        standing.replaceAll((player, score) -> recovered(score));
+        Map<UUID, Loan> loans = new HashMap<>(village.loans());
+        loans.replaceAll((player, loan) -> loan.dayLater());
+        loans.forEach((player, loan) -> {
+            if (loan.overdue()) {
+                standing.merge(player, OVERDUE, (score, lost) -> clamp(score + lost));
+            }
+        });
+        return village.withReputation(standing).withLoans(loans);
+    }
+
     public static void tick(ServerTickEvent.Post event) {
         long now = event.getServer().overworld().getGameTime() / DAY;
         if (day >= 0 && now != day) {
             for (ServerLevel level : event.getServer().getAllLevels()) {
                 for (Village village : VillageStore.all(level)) {
-                    if (village.reputation().values().stream().anyMatch(score -> score < 0)) {
-                        Map<UUID, Integer> standing = new HashMap<>(village.reputation());
-                        standing.replaceAll((player, score) -> recovered(score));
-                        VillageStore.save(level.getServer(), village.withReputation(standing));
+                    Village after = dayLater(village);
+                    if (!after.equals(village)) {
+                        VillageStore.save(level.getServer(), after);
                     }
                 }
             }

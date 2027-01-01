@@ -6,11 +6,16 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.basmulder03.villagesim.village.TradeOffer;
 import io.github.basmulder03.villagesim.village.Transaction;
+import io.github.basmulder03.villagesim.village.Loan;
+import io.github.basmulder03.villagesim.village.Reputation;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.village.data.WalletStore;
 import io.github.basmulder03.villagesim.work.Trade;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
@@ -85,6 +90,80 @@ final class MoneyCommands {
         VillageStore.save(source.getServer(), village.withTransaction(deposit ? coins : -coins,
                 deposit ? "deposit" : "withdrawal", player.getName().getString()));
         return treasury(context);
+    }
+
+    static int loan(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        Optional<Village> found = VillageMemberCommands.here(source);
+        if (found.isEmpty()) {
+            return 0;
+        }
+        describeLoan(source, found.get(), player);
+        return 1;
+    }
+
+    static int borrow(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        int coins = IntegerArgumentType.getInteger(context, "coins");
+        Optional<Village> found = VillageMemberCommands.here(source);
+        if (found.isEmpty()) {
+            return 0;
+        }
+        Village village = found.get();
+        Loan loan = village.loans().get(player.getUUID());
+        long owed = loan == null ? 0 : loan.owed();
+        long limit = Loan.limit(Reputation.rank(Reputation.of(village, player.getUUID())), village.treasury());
+        if (loan != null && loan.overdue() || owed + coins > limit) {
+            return fail(source, "message.villagesim.loan_refused", Math.max(0, limit - owed));
+        }
+        if (!WalletStore.add(source.getServer(), player.getUUID(), coins)) {
+            return fail(source, "commands.villagesim.wallets_unreadable");
+        }
+        Map<UUID, Loan> loans = new HashMap<>(village.loans());
+        loans.put(player.getUUID(), loan == null ? new Loan(coins, coins, 0) : loan.plus(coins));
+        Village after = village.withTransaction(-coins, "loan", player.getName().getString()).withLoans(loans);
+        VillageStore.save(source.getServer(), after);
+        describeLoan(source, after, player);
+        return 1;
+    }
+
+    static int repay(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        Optional<Village> found = VillageMemberCommands.here(source);
+        if (found.isEmpty()) {
+            return 0;
+        }
+        Village village = found.get();
+        Loan loan = village.loans().get(player.getUUID());
+        if (loan == null) {
+            return fail(source, "message.villagesim.loan_none", village.name());
+        }
+        long coins = Math.min(loan.owed(), IntegerArgumentType.getInteger(context, "coins"));
+        if (!WalletStore.add(source.getServer(), player.getUUID(), -coins)) {
+            return fail(source, "message.villagesim.wallet_short");
+        }
+        Map<UUID, Loan> loans = new HashMap<>(village.loans());
+        if (loan.repaid(coins) == null) {
+            loans.remove(player.getUUID());
+        } else {
+            loans.put(player.getUUID(), loan.repaid(coins));
+        }
+        Village after = village.withTransaction(coins, "repayment", player.getName().getString()).withLoans(loans);
+        VillageStore.save(source.getServer(), after);
+        describeLoan(source, after, player);
+        return 1;
+    }
+
+    private static void describeLoan(CommandSourceStack source, Village village, ServerPlayer player) {
+        Loan loan = village.loans().get(player.getUUID());
+        long limit = Loan.limit(Reputation.rank(Reputation.of(village, player.getUUID())), village.treasury());
+        source.sendSuccess(() -> loan == null
+                ? Component.translatable("message.villagesim.loan_limit", village.name(), limit)
+                : Component.translatable("message.villagesim.loan", village.name(), loan.owed(),
+                        Math.max(0, Loan.TERM_DAYS - loan.days())), false);
     }
 
     static int keepList(CommandContext<CommandSourceStack> context) {
