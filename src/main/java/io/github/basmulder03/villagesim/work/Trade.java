@@ -1,6 +1,7 @@
 package io.github.basmulder03.villagesim.work;
 
 import io.github.basmulder03.villagesim.building.BuildingType;
+import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.village.TradeOffer;
 import io.github.basmulder03.villagesim.village.Village;
@@ -21,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/** The travelling merchant: visits every other day and buys what the village does not need. Server side. */
+/** The travelling merchant: visits every other day and buys villager-made surplus. Server side. */
 public final class Trade {
     public static final int STAY_TICKS = 2400;
     private static final int DAY = 24000;
@@ -153,6 +154,6 @@ public final class Trade {
 
     private static boolean is(ItemStack stack, TradeOffer offer) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return !stack.isEmpty() && id.toString().equals(offer.item());
+        return Made.is(stack) && id.toString().equals(offer.item());
     }
 }

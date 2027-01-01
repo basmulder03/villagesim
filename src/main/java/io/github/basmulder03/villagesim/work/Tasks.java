@@ -4,6 +4,7 @@ import io.github.basmulder03.villagesim.VillageSim;
 import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.building.BuildingType;
 import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.village.Economy;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
@@ -231,8 +232,8 @@ public final class Tasks {
                 .map(pos -> new Task("harvest", () -> pos, VillagerAction.WORK, 40, () -> ripe.test(pos), () -> {
                     BlockState state = level.getBlockState(pos);
                     CropBlock crop = (CropBlock) state.getBlock();
-                    List<ItemStack> drops = Block.getDrops(state, level, pos, null, villager,
-                            villager.getMainHandItem());
+                    List<ItemStack> drops = Made.mark(Block.getDrops(state, level, pos, null, villager,
+                            villager.getMainHandItem()));
                     // One seed goes back into the ground.
                     drops.stream().filter(stack -> stack.is(crop.asItem())).findFirst()
                             .ifPresent(stack -> stack.shrink(1));
@@ -254,8 +255,8 @@ public final class Tasks {
                 .map(pos -> new Task("chop", () -> pos, VillagerAction.WORK, 100, () -> trunk.test(pos), () -> {
                     Block log = level.getBlockState(pos).getBlock();
                     for (BlockPos part : tree(level, village, pos)) {
-                        keep(villager, Block.getDrops(level.getBlockState(part), level, part, null, villager,
-                                villager.getMainHandItem()));
+                        keep(villager, Made.mark(Block.getDrops(level.getBlockState(part), level, part, null, villager,
+                                villager.getMainHandItem())));
                         level.destroyBlock(part, false, villager);
                     }
                     replant(level, pos, log);
@@ -343,7 +344,7 @@ public final class Tasks {
                             Container chest = chest(level, pos);
                             take(chest, dish.from(), dish.count());
                             keep(villager, List.of(HopperBlockEntity.addItem(null, chest,
-                                    new ItemStack(dish.to()), null)));
+                                    Made.mark(new ItemStack(dish.to())), null)));
                             villager.addExperience(XP);
                         }));
     }

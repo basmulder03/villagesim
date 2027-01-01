@@ -9,7 +9,7 @@ Start a creative world with cheats, or be an operator on a server.
 5. **Watch.** `/villagesim village requests` says what is lacking. `/villagesim village treasury` shows money.
 6. **Building.** Stand where the front should be and look the way the building should go: `/villagesim village build house` (or `storehouse`), later `/villagesim village upgrade`. Hang its token when it is done.
 7. **Mine.** `/villagesim village mine` while looking away from the entrance. Put oak planks, oak fences, torches and cobblestone in storage.
-8. **Trade.** A merchant visits on odd days. `/villagesim village keep <amount> <item>` holds stock back.
+8. **Trade.** A merchant visits on odd days and buys only what villagers made. `village loan take 30` borrows from the treasury. `/villagesim village keep <amount> <item>` holds stock back.
 
 Debug views: `/villagesim debug <layer>` with buildings, villagers, village, requests, paths, wear, build.
 
