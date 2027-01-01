@@ -30,7 +30,7 @@ public final class Requests {
     private Requests() {
     }
 
-    /** Loaded villagers of the village. */
+    /** Loaded villagers of the village. shortcut: gathered anew each call; cache per tick if profiles show it. */
     static List<? extends VillagerEntity> villagers(ServerLevel level, Village village) {
         return level.getEntities(ModEntities.VILLAGER.get(),
                 villager -> villager.isAlive() && !villager.isMerchant() && village.claims(villager.blockPosition()));

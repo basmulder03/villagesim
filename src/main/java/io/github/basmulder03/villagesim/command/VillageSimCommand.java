@@ -20,6 +20,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -102,9 +103,10 @@ public final class VillageSimCommand {
                                 .executes(VillageSimCommand::debug))));
     }
 
-    private static int checkBuilding(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    private static int checkBuilding(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        ServerPlayer player = source.getPlayerOrException();
+        // The console counts as nobody in particular; the command is for operators anyway.
+        UUID player = source.getPlayer() == null ? new UUID(0, 0) : source.getPlayer().getUUID();
         ServerLevel level = source.getLevel();
         BlockPos from = BlockPos.containing(source.getPosition());
         Optional<BlockPos> token = BlockPos.betweenClosedStream(from.offset(-8, -8, -8), from.offset(8, 8, 8))
@@ -117,7 +119,7 @@ public final class VillageSimCommand {
         }
         StructureTokenBlock block = (StructureTokenBlock) level.getBlockState(token.get()).getBlock();
         VillageService.Result result =
-                BuildingService.register(level, token.get(), block.type(), player.getUUID(), true);
+                BuildingService.register(level, token.get(), block.type(), player, true);
         source.sendSuccess(result::message, false);
         return result.allowed() ? 1 : 0;
     }
