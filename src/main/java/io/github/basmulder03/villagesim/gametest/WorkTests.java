@@ -54,6 +54,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -438,6 +439,28 @@ final class WorkTests {
             //?}
             check(level.getServer().getAdvancements().get(id) != null, "no advancement " + milestone.id());
         }
+        scene.end();
+        helper.succeed();
+    }
+
+    /** Paper in storage becomes one map of the village, with the ground drawn on it. */
+    static void cartographer(GameTestHelper helper) {
+        Scene scene = scene(helper, 200, JobType.CARTOGRAPHER);
+        scene.chest().setItem(0, new ItemStack(Items.PAPER, 2));
+        check(scene.work().equals(java.util.List.of("draw map")), "no single map was drawn");
+        check(scene.stored(Items.FILLED_MAP) == 1 && scene.stored(Items.PAPER) == 1, "wrong things in storage");
+        ItemStack map = ItemStack.EMPTY;
+        for (int slot = 0; slot < scene.chest().getContainerSize(); slot++) {
+            if (scene.chest().getItem(slot).is(Items.FILLED_MAP)) {
+                map = scene.chest().getItem(slot);
+            }
+        }
+        byte[] colors = MapItem.getSavedData(map, scene.level()).colors;
+        boolean drawn = false;
+        for (byte color : colors) {
+            drawn |= color != 0;
+        }
+        check(drawn, "the map is blank");
         scene.end();
         helper.succeed();
     }

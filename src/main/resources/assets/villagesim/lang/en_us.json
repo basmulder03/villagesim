@@ -163,5 +163,8 @@
   "advancements.villagesim.school.title": "Lessons",
   "advancements.villagesim.school.text": "Your village has a school",
   "advancements.villagesim.church.title": "Remembered",
-  "advancements.villagesim.church.text": "Your village has a church"
+  "advancements.villagesim.church.text": "Your village has a church",
+  "item.villagesim.cartographer_token": "Cartographer Token",
+  "job.villagesim.cartographer": "Cartographer",
+  "item.villagesim.village_map": "Map of %s"
 }

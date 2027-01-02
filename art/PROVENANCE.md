@@ -31,3 +31,4 @@ Profession tokens are one shared round coin, drawn by `coin()` in `art/tools/gen
 | church_token (tokens_church.json) | 5004 |
 | school_token, library_token (tokens_study.json) | 7002, 7004 |
 | teacher_token, librarian_token | 8001, 8000 |
+| cartographer_token | 9004 |
