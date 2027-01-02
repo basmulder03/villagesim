@@ -117,6 +117,9 @@ public final class Tasks {
                 case MAP -> Cartography.draw(villager, level, here, storage, XP);
                 case TEACH -> Study.attend(level, here, BuildingType.SCHOOL, "teach", 200,
                         () -> villager.addExperience(XP));
+                case LECTURE -> Study.attend(level, here, BuildingType.UNIVERSITY, "lecture", 200,
+                        () -> villager.addExperience(XP));
+                case ENCHANT -> Enchanting.enchant(villager, level, storage, XP);
                 case LIBRARY -> Study.attend(level, here, BuildingType.LIBRARY, "library", 200,
                         () -> villager.addExperience(XP));
                 case SERVE -> serve(villager, level, here, storage);

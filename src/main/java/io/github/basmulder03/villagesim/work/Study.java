@@ -11,7 +11,10 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
-/** School: children and the unemployed take lessons while a teacher works, quicker with a kept library. */
+/**
+ * School and university: children and the unemployed take lessons while a teacher or professor works, quicker with
+ * a kept library.
+ */
 public final class Study {
     private static final int LESSON_TICKS = 600;
     private static final int FROM = 1000;
@@ -22,11 +25,14 @@ public final class Study {
 
     static Optional<Task> lesson(VillagerEntity pupil, ServerLevel level, Village village) {
         long time = WorkGoal.time(level) % 24000;
-        if (pupil.job().isPresent() || pupil.isSchooled() || time < FROM || time >= TO
-                || !working(level, village, JobType.TEACHER)) {
+        // School first, then the university.
+        BuildingType where = pupil.isSchooled() ? BuildingType.UNIVERSITY : BuildingType.SCHOOL;
+        JobType teacher = pupil.isSchooled() ? JobType.PROFESSOR : JobType.TEACHER;
+        if (pupil.job().isPresent() || pupil.isGraduated() || time < FROM || time >= TO
+                || !working(level, village, teacher)) {
             return Optional.empty();
         }
-        return attend(level, village, BuildingType.SCHOOL, "learn", LESSON_TICKS, () -> {
+        return attend(level, village, where, "learn", LESSON_TICKS, () -> {
             boolean library = working(level, village, JobType.LIBRARIAN)
                     && building(village, BuildingType.LIBRARY).isPresent();
             int learnt = library ? LESSON_TICKS * 2 : LESSON_TICKS;

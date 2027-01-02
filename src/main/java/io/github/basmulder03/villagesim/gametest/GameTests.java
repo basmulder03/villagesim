@@ -101,6 +101,9 @@ public final class GameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> COMMUNITY =
             FUNCTIONS.register("community", () -> WorkTests::community);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> ENCHANTER =
+            FUNCTIONS.register("enchanter", () -> WorkTests::enchanter);
+
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> RAID =
             FUNCTIONS.register("raid", () -> WorkTests::raid);
 
@@ -134,6 +137,7 @@ public final class GameTests {
         add(event, environment, MINE);
         add(event, environment, OFFLINE);
         add(event, environment, RAID);
+        add(event, environment, ENCHANTER);
         add(event, environment, COMMUNITY);
         add(event, environment, CARTOGRAPHER);
         add(event, environment, MILESTONES);
@@ -278,6 +282,11 @@ public final class GameTests {
     @GameTest(template = "empty")
     public static void community(GameTestHelper helper) {
         WorkTests.community(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void enchanter(GameTestHelper helper) {
+        WorkTests.enchanter(helper);
     }
 
     @GameTest(template = "empty")

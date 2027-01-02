@@ -45,6 +45,10 @@ public final class JobService {
                 && !villager.job().map(old -> old.root() == job.root()).orElse(false)) {
             return refused("message.villagesim.job_unschooled", name(job));
         }
+        if (!operator && ServerConfig.REQUIRE_SCHOOLING.get() && !villager.isGraduated()
+                && Profession.of(job).map(Profession::university).orElse(false)) {
+            return refused("message.villagesim.job_ungraduated", name(job));
+        }
         villager.setJob(job);
         return new Result(true, Component.translatable("message.villagesim.job_given", name(job)));
     }

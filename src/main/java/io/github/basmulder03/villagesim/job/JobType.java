@@ -8,7 +8,8 @@ import java.util.Optional;
  * its file in {@code data/villagesim/job} says otherwise. Each has its own token.
  */
 public enum JobType {
-    FARMER, LUMBERJACK, COOK, COURIER, GUARD, BUILDER, MINER, BLACKSMITH, PRIEST, TEACHER, LIBRARIAN, CARTOGRAPHER,
+    FARMER, LUMBERJACK, COOK, COURIER, GUARD, BUILDER, MINER, BLACKSMITH, PRIEST, TEACHER, LIBRARIAN,
+    CARTOGRAPHER, PROFESSOR, ENCHANTER,
     KNIGHT(GUARD), ARCHER(GUARD);
 
     private final JobType parent;

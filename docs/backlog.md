@@ -124,6 +124,10 @@ Release 1 (R1) is a small but complete village: farmer, lumberjack, miner, cook,
 - [x] **9.2 As an owner, my mod fetches approved buildings and keeps them for offline use.**
 - [ ] **9.3 Publishing: accounts, reviewer role, limits, HTTPS, backups.** Waits for the owner.
 
+## Release 7, epic E12: advanced content
+
+- [x] **12.1 As an owner, graduates of a university enchant my gear.**
+
 ## Later releases
 
 Tasks are broken down when an epic is next up.
