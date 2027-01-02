@@ -1,5 +1,6 @@
 package io.github.basmulder03.villagesim.command;
 
+import io.github.basmulder03.villagesim.raid.RaidRules;
 import io.github.basmulder03.villagesim.raid.Raids;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -104,19 +105,12 @@ public final class VillageSimCommand {
                 .then(Commands.literal("merchant").requires(VillageSimCommand::allowed)
                         .executes(MoneyCommands::merchant))
                 // Sends a raid against the village you stand in now.
-                .then(Commands.literal("raid").requires(VillageSimCommand::allowed).executes(context -> {
-                    var source = context.getSource();
-                    var level = source.getLevel();
-                    var village = VillageStore.at(level, BlockPos.containing(source.getPosition()));
-                    if (village.isEmpty()) {
-                        source.sendFailure(Component.translatable("message.villagesim.no_village_here"));
-                        return 0;
-                    }
-                    int came = Raids.start(level, village.get());
-                    source.sendSuccess(() -> Component.translatable("message.villagesim.raid",
-                            village.get().name(), came), false);
-                    return came;
-                }))
+                .then(Commands.literal("raid").requires(VillageSimCommand::allowed)
+                        .executes(context -> raid(context.getSource(), RaidRules.Kind.UNDEAD))
+                        .then(Commands.literal("necromancer")
+                                .executes(context -> raid(context.getSource(), RaidRules.Kind.NECROMANCER)))
+                        .then(Commands.literal("pirates")
+                                .executes(context -> raid(context.getSource(), RaidRules.Kind.PIRATES))))
                 // Does the daily wearing of paths now.
                 .then(Commands.literal("wear").requires(VillageSimCommand::allowed).executes(context -> {
                     Wear.update(context.getSource().getLevel());
@@ -138,6 +132,19 @@ public final class VillageSimCommand {
                                 .suggests((context, builder) ->
                                         SharedSuggestionProvider.suggest(DebugLayers.names(), builder))
                                 .executes(VillageSimCommand::debug))));
+    }
+
+    private static int raid(CommandSourceStack source, RaidRules.Kind kind) {
+        var level = source.getLevel();
+        var village = VillageStore.at(level, BlockPos.containing(source.getPosition()));
+        if (village.isEmpty()) {
+            source.sendFailure(Component.translatable("message.villagesim.no_village_here"));
+            return 0;
+        }
+        int came = Raids.start(level, village.get(), kind);
+        source.sendSuccess(() -> Component.translatable("message.villagesim.raid", village.get().name(), came),
+                false);
+        return came;
     }
 
     private static int checkBuilding(CommandContext<CommandSourceStack> context) {

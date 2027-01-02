@@ -16,6 +16,14 @@ class RaidRulesTest {
     }
 
     @Test
+    void everyFourthRaidHasANecromancerAndCoastsGetPirates() {
+        assertEquals(RaidRules.Kind.UNDEAD, RaidRules.kind(5, 5, false));
+        assertEquals(RaidRules.Kind.PIRATES, RaidRules.kind(10, 5, true));
+        assertEquals(RaidRules.Kind.UNDEAD, RaidRules.kind(10, 5, false));
+        assertEquals(RaidRules.Kind.NECROMANCER, RaidRules.kind(20, 5, true));
+    }
+
+    @Test
     void lossesAreCapped() {
         assertEquals(0, RaidRules.coinsLost(4, 4, 1000));
         assertEquals(40, RaidRules.coinsLost(4, 0, 1000));
