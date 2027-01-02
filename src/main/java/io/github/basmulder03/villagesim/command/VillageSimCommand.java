@@ -1,6 +1,7 @@
 package io.github.basmulder03.villagesim.command;
 
 import io.github.basmulder03.villagesim.raid.RaidRules;
+import io.github.basmulder03.villagesim.village.Progress;
 import io.github.basmulder03.villagesim.raid.Raids;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -62,6 +63,13 @@ public final class VillageSimCommand {
                                                 Blueprint.DATA.all().keySet(), builder))
                                         .executes(BuildCommands::order)))
                         .then(Commands.literal("upgrade").executes(BuildCommands::upgrade))
+                        .then(Commands.literal("skills").executes(VillageMemberCommands::skills)
+                                .then(Commands.literal("learn")
+                                        .then(Commands.argument("perk", StringArgumentType.word())
+                                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                                        Arrays.stream(Progress.Perk.values()).map(Progress.Perk::id),
+                                                        builder))
+                                                .executes(VillageMemberCommands::learn))))
                         .then(Commands.literal("mine").executes(BuildCommands::mine))
                         .then(Commands.literal("treasury").executes(MoneyCommands::treasury)
                                 .then(Commands.literal("deposit")

@@ -1,6 +1,7 @@
 package io.github.basmulder03.villagesim.village;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.basmulder03.villagesim.building.Building;
 import java.util.ArrayList;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.Level;
 public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockPos center, Optional<UUID> owner,
         Set<UUID> members, Set<Long> chunks, List<Building> buildings, long treasury, List<Transaction> log,
         Map<String, Integer> keep, List<Site> sites, Map<String, Integer> glut,
-        Map<UUID, Integer> reputation, Map<UUID, Loan> loans, History history) {
+        Map<UUID, Integer> reputation, Map<UUID, Loan> loans, History history, Progress progress) {
     /** What a new village, and one from before the treasury, starts with. */
     public static final long STARTING_TREASURY = 500;
     private static final int LOG_SIZE = 50;
@@ -45,11 +46,20 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
             Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("glut").forGetter(Village::glut),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).fieldOf("reputation").forGetter(Village::reputation),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Loan.CODEC).fieldOf("loans").forGetter(Village::loans),
-            History.CODEC.fieldOf("history").forGetter(Village::history))
+            // One entry for two fields: a group takes no more than sixteen. They are saved side by side.
+            Past.CODEC.forGetter(v -> new Past(v.history(), v.progress())))
             .apply(village, (id, name, dimension, center, owner, members, chunks, buildings, treasury, log,
-                    keep, sites, glut, reputation, loans, history) ->
+                    keep, sites, glut, reputation, loans, past) ->
                     new Village(id, name, dimension, center, owner, new HashSet<>(members), new HashSet<>(chunks),
-                            buildings, treasury, log, keep, sites, glut, reputation, loans, history)));
+                            buildings, treasury, log, keep, sites, glut, reputation, loans, past.history(),
+                            past.progress())));
+
+    private record Past(History history, Progress progress) {
+        static final MapCodec<Past> CODEC = RecordCodecBuilder.mapCodec(past -> past.group(
+                History.CODEC.fieldOf("history").forGetter(Past::history),
+                Progress.CODEC.fieldOf("progress").forGetter(Past::progress))
+                .apply(past, Past::new));
+    }
 
     public Village {
         members = Set.copyOf(members);
@@ -77,17 +87,17 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
 
     public Village withName(String newName) {
         return new Village(id, newName, dimension, center, owner, members, chunks, buildings, treasury, log,
-                keep, sites, glut, reputation, loans, history);
+                keep, sites, glut, reputation, loans, history, progress);
     }
 
     public Village withCenter(BlockPos newCenter) {
         return new Village(id, name, dimension, newCenter.immutable(), owner, members, chunks, buildings, treasury,
-                log, keep, sites, glut, reputation, loans, history);
+                log, keep, sites, glut, reputation, loans, history, progress);
     }
 
     public Village withOwner(UUID newOwner) {
         return new Village(id, name, dimension, center, Optional.of(newOwner), members, chunks, buildings, treasury,
-                log, keep, sites, glut, reputation, loans, history);
+                log, keep, sites, glut, reputation, loans, history, progress);
     }
 
     public Village withMember(UUID player, boolean present) {
@@ -98,19 +108,19 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
             changed.remove(player);
         }
         return new Village(id, name, dimension, center, owner, changed, chunks, buildings, treasury, log,
-                keep, sites, glut, reputation, loans, history);
+                keep, sites, glut, reputation, loans, history, progress);
     }
 
     public Village withChunks(Set<Long> added) {
         Set<Long> all = new HashSet<>(chunks);
         all.addAll(added);
         return new Village(id, name, dimension, center, owner, members, all, buildings, treasury, log, keep, sites,
-                glut, reputation, loans, history);
+                glut, reputation, loans, history, progress);
     }
 
     public Village withBuildings(List<Building> replaced) {
         return new Village(id, name, dimension, center, owner, members, chunks, replaced, treasury, log, keep, sites,
-                glut, reputation, loans, history);
+                glut, reputation, loans, history, progress);
     }
 
     /** The village after its treasury gained {@code amount} (negative to pay). Only the latest entries are kept. */
@@ -119,7 +129,7 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
         entries.add(new Transaction(amount, reason, who));
         return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury + amount,
                 entries.subList(Math.max(0, entries.size() - LOG_SIZE), entries.size()), keep, sites, glut,
-                reputation, loans, history);
+                reputation, loans, history, progress);
     }
 
     /** How much of an item the storage holds on to before the merchant may buy the rest. */
@@ -127,32 +137,37 @@ public record Village(UUID id, String name, ResourceKey<Level> dimension, BlockP
         Map<String, Integer> changed = new HashMap<>(keep);
         changed.put(item, amount);
         return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury, log,
-                changed, sites, glut, reputation, loans, history);
+                changed, sites, glut, reputation, loans, history, progress);
     }
 
     public Village withSites(List<Site> replaced) {
         return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury, log, keep,
-                replaced, glut, reputation, loans, history);
+                replaced, glut, reputation, loans, history, progress);
     }
 
     /** Lots of each item recently sold, which lower what the merchant pays. */
     public Village withGlut(Map<String, Integer> sold) {
         return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury, log, keep, sites,
-                sold, reputation, loans, history);
+                sold, reputation, loans, history, progress);
     }
 
     public Village withReputation(Map<UUID, Integer> standing) {
         return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury, log, keep, sites,
-                glut, standing, loans, history);
+                glut, standing, loans, history, progress);
     }
 
     public Village withLoans(Map<UUID, Loan> debts) {
         return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury, log, keep, sites,
-                glut, reputation, debts, history);
+                glut, reputation, debts, history, progress);
+    }
+
+    public Village withProgress(Progress made) {
+        return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury, log, keep, sites,
+                glut, reputation, loans, history, made);
     }
 
     public Village withHistory(History recorded) {
         return new Village(id, name, dimension, center, owner, members, chunks, buildings, treasury, log, keep, sites,
-                glut, reputation, loans, recorded);
+                glut, reputation, loans, recorded, progress);
     }
 }

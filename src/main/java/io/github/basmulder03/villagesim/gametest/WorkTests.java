@@ -15,6 +15,8 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.village.Claims;
+import io.github.basmulder03.villagesim.village.Milestones;
+import io.github.basmulder03.villagesim.village.Progress;
 import io.github.basmulder03.villagesim.village.Economy;
 import io.github.basmulder03.villagesim.village.Housing;
 import io.github.basmulder03.villagesim.work.Trade;
@@ -412,6 +414,30 @@ final class WorkTests {
         pupil.addExperience(50);
         check(pupil.skillLevel() == 1, "the apprentice learnt no faster beside a master");
         pupil.discard();
+        scene.end();
+        helper.succeed();
+    }
+
+    /** A milestone gives the village a point, and every advancement file loads. */
+    static void milestones(GameTestHelper helper) {
+        Scene scene = scene(helper, 190, JobType.FARMER);
+        ServerLevel level = scene.level();
+        Village village = scene.village().withTransaction(5000, "test", "");
+        VillageStore.save(level.getServer(), village);
+        Milestones.check(level, village);
+        Village after = VillageStore.find(level.getServer(), village.id()).orElseThrow();
+        check(after.progress().milestones().contains("rich") && after.progress().points() >= 1,
+                "no point for " + after.progress());
+        for (Progress.Milestone milestone : Progress.Milestone.values()) {
+            //? if >=26.1 {
+            /*var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("villagesim",
+                    "village/" + milestone.id());
+            *///?} else {
+            var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("villagesim",
+                    "village/" + milestone.id());
+            //?}
+            check(level.getServer().getAdvancements().get(id) != null, "no advancement " + milestone.id());
+        }
         scene.end();
         helper.succeed();
     }

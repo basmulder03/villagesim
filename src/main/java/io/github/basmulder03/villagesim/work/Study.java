@@ -3,6 +3,7 @@ package io.github.basmulder03.villagesim.work;
 import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.building.BuildingType;
 import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.village.Progress;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
@@ -25,9 +26,12 @@ public final class Study {
                 || !working(level, village, JobType.TEACHER)) {
             return Optional.empty();
         }
-        return attend(level, village, BuildingType.SCHOOL, "learn", LESSON_TICKS, () -> pupil.study(
-                working(level, village, JobType.LIBRARIAN) && building(village, BuildingType.LIBRARY).isPresent()
-                        ? LESSON_TICKS * 2 : LESSON_TICKS));
+        return attend(level, village, BuildingType.SCHOOL, "learn", LESSON_TICKS, () -> {
+            boolean library = working(level, village, JobType.LIBRARIAN)
+                    && building(village, BuildingType.LIBRARY).isPresent();
+            int learnt = library ? LESSON_TICKS * 2 : LESSON_TICKS;
+            pupil.study(village.progress().has(Progress.Perk.SCHOLAR) ? learnt * 2 : learnt);
+        });
     }
 
     /** Standing at work in a building, which is all a teacher or librarian has to do. */

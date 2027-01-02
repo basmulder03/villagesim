@@ -3,6 +3,7 @@ package io.github.basmulder03.villagesim.work;
 import io.github.basmulder03.villagesim.building.BuildingType;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.registry.ModEntities;
+import io.github.basmulder03.villagesim.village.Progress;
 import io.github.basmulder03.villagesim.village.TradeOffer;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
@@ -69,7 +70,8 @@ public final class Trade {
                     }
                 }
             }
-            coins += offer.pay(lots, village.glut().getOrDefault(offer.item(), 0));
+            long paid = offer.pay(lots, village.glut().getOrDefault(offer.item(), 0));
+            coins += village.progress().has(Progress.Perk.TRADER) ? paid * 6 / 5 : paid;
             if (lots > 0) {
                 glut.merge(offer.item(), lots, Integer::sum);
             }
