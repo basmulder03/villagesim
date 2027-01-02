@@ -2,6 +2,7 @@ package io.github.basmulder03.villagesim.raid;
 
 import io.github.basmulder03.villagesim.config.ServerConfig;
 import io.github.basmulder03.villagesim.debug.DebugShape;
+import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.village.History;
 import io.github.basmulder03.villagesim.village.Village;
@@ -43,8 +44,7 @@ public final class Raids {
     private static final int NIGHT_FROM = 13000;
     private static final int NIGHT_TO = 23000;
     /** Smaller villages are left alone, so a new one is not wiped out. */
-    private static final int MIN_VILLAGERS = 3;
-    private static final int MAX_RAIDERS = 12;
+    static final int MIN_VILLAGERS = 3;
     private static final double SIGHT = 64;
     private static final int TEXT = 0xFFFF4444;
 
@@ -80,7 +80,7 @@ public final class Raids {
 
     /** Sends a raid against the village now and notes the day; returns how many raiders came. */
     public static int start(ServerLevel level, Village village) {
-        int wanted = Math.min(MAX_RAIDERS, 2 + villagers(level, village) / 4);
+        int wanted = RaidRules.raiders(villagers(level, village));
         int came = 0;
         for (int i = 0; i < wanted; i++) {
             BlockPos at = edge(level, village);
@@ -98,6 +98,59 @@ public final class Raids {
                     .forEach(player -> player.sendSystemMessage(warning));
         }
         return came;
+    }
+
+    /** What raids did to a village while nobody was there. */
+    public record Toll(int raids, long coins, int deaths) {
+    }
+
+    /**
+     * Settles the raids of the days a village was not loaded. Losses are capped: at most one life for the whole
+     * absence, never below {@value #MIN_VILLAGERS} villagers, and a tenth of the treasury a raid.
+     */
+    public static Toll unwatched(ServerLevel level, Village village, List<? extends VillagerEntity> villagers,
+            int days) {
+        long today = WorkGoal.time(level) / History.DAY;
+        if (!ServerConfig.RAIDS.get() || level.getDifficulty() == Difficulty.PEACEFUL
+                || villagers.size() < MIN_VILLAGERS) {
+            return new Toll(0, 0, 0);
+        }
+        int raids = RaidRules.missed(today, days, ServerConfig.RAID_EVERY_DAYS.get(), village.history().raided());
+        List<VillagerEntity> alive = new ArrayList<>(villagers);
+        long coins = 0;
+        int deaths = 0;
+        for (int raid = 0; raid < raids; raid++) {
+            int raiders = RaidRules.raiders(alive.size());
+            int defence = alive.stream().mapToInt(Raids::defence).sum();
+            long treasury = VillageStore.find(level.getServer(), village.id()).orElseThrow().treasury();
+            long lost = RaidRules.coinsLost(raiders, defence, treasury);
+            if (lost > 0) {
+                VillageStore.save(level.getServer(), VillageStore.find(level.getServer(), village.id()).orElseThrow()
+                        .withTransaction(-lost, "raid", ""));
+                coins += lost;
+            }
+            // Arrows are spent whatever the outcome.
+            alive.forEach(villager -> villager.ammo().shrink(raiders));
+            if (deaths == 0 && RaidRules.kills(raiders, defence, alive.size())) {
+                VillagerEntity victim = alive.stream().filter(villager -> defence(villager) == 0).findFirst()
+                        .orElse(alive.getFirst());
+                alive.remove(victim);
+                victim.discard();
+                deaths++;
+            }
+        }
+        return new Toll(raids, coins, deaths);
+    }
+
+    /** How many raiders one villager holds off: none unless a guard, more for a specialist with skill and arms. */
+    private static int defence(VillagerEntity villager) {
+        JobType job = villager.job().orElse(null);
+        if (job == null || !job.is(JobType.GUARD) || villager.isBaby()) {
+            return 0;
+        }
+        boolean armed = !villager.tool().isEmpty() && (job != JobType.ARCHER || !villager.ammo().isEmpty());
+        int strength = (job == JobType.GUARD ? 2 : 3) + villager.skillLevel();
+        return armed ? strength : 1;
     }
 
     /** A spot on the ground just inside the claim, in a random direction from the center. */

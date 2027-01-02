@@ -10,7 +10,7 @@ Status: in progress.
 | **8.7** | **Profession tokens as perfect circles (owner request 2027-01-02)** | Done |
 | **8.2** | **Raids on loaded villages** | Done |
 | **8.8** | **Wooden tools, a blacksmith, and arrows that are used up (owner request 2027-01-02)** | Done |
-| **8.3** | **Capped losses to raids while unloaded** | To do |
+| **8.3** | **Capped losses to raids while unloaded** | Done |
 | **8.4** | **Necromancer and pirates** | To do |
 
 ## Decisions
@@ -23,6 +23,7 @@ Status: in progress.
 - 8.7: profession tokens are one coin drawn by `gen_items.py` with a generated emblem.
 - 8.2: on the night of every fifth day (`raids`, `raidEveryDays`) a loaded village of 3 or more villagers, not on peaceful, gets 2 to 12 zombies and skeletons from the edge of its claim (village schema 11). Guards go to raiders anywhere in the village; survivors leave at dawn. `/villagesim raid` starts one; debug layer `raids`. Amounts are first guesses for the owner. Not yet watched in a client.
 - 8.8: villagers make wooden tools (and bows and arrows, at vanilla's string, flint and feather cost) from storage; a `blacksmith` forges stone, then iron (level 1), then diamond (level 3). Recipes are `data/villagesim/toolmaking`. Arrows are used up. This replaces "arrows are free" under 8.5.
+- 8.3: on loading, each missed raid night is settled against the guards (2 raiders a guard, 3 a knight or archer, plus skill; 1 if unarmed). What gets through takes up to a tenth of the treasury a raid and at most one life an absence, never below 3 villagers.
 
 ## Blockers
-None.
+- E9 (community web app): needs the owner to choose hosting and how players log in (own accounts, GitHub, Discord). Asked 2027-01-02.

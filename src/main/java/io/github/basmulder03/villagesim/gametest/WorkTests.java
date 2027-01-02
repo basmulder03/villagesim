@@ -281,6 +281,30 @@ final class WorkTests {
         helper.succeed();
     }
 
+    /** Four unguarded villagers, away over many raid nights: one dies, no more. */
+    static void raidUnwatched(GameTestHelper helper) {
+        Scene scene = scene(helper, 150, JobType.FARMER);
+        ServerLevel level = scene.level();
+        var villagers = new java.util.ArrayList<>(java.util.List.of(scene.worker()));
+        for (int i = 0; i < 3; i++) {
+            VillagerEntity other = new VillagerEntity(ModEntities.VILLAGER.get(), level);
+            other.setPos(scene.worker().position());
+            other.setNoGravity(true);
+            level.addFreshEntity(other);
+            villagers.add(other);
+        }
+        long before = scene.village().treasury();
+        // The test world may be too young for a raid night; the sums are unit tested.
+        Raids.Toll toll = Raids.unwatched(level, scene.village(), villagers, 100000);
+        long treasury = VillageStore.find(level.getServer(), scene.village().id()).orElseThrow().treasury();
+        check(toll.coins() == before - treasury, "the treasury does not match " + toll);
+        check(toll.deaths() <= 1 && villagers.stream().filter(VillagerEntity::isAlive).count() == 4 - toll.deaths(),
+                "too many died " + toll);
+        villagers.forEach(VillagerEntity::discard);
+        scene.end();
+        helper.succeed();
+    }
+
     static void meals(GameTestHelper helper) {
         Scene scene = scene(helper, 70, JobType.COURIER);
         VillagerEntity guest = new VillagerEntity(ModEntities.VILLAGER.get(), scene.level());

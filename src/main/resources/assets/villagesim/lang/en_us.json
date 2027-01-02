@@ -33,6 +33,7 @@
   "message.villagesim.arrears": "The treasury of %s owes its villagers %s coins of salary",
   "message.villagesim.tools": "%s: %s villager(s) lack a tool or arrows. Put them, or materials, in storage",
   "message.villagesim.raid": "%s is being raided: %s monster(s)",
+  "message.villagesim.raided_away": "While you were away %s was raided %s time(s): %s coins and %s villager(s) lost",
   "message.villagesim.merchant": "I am a travelling merchant. I buy what your storage can spare.",
   "message.villagesim.merchant_arrived": "A travelling merchant has arrived in %s",
   "message.villagesim.keep": "%s: keep %s, the rest sells at %s for %s",
