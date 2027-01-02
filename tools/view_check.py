@@ -43,6 +43,14 @@ def gear_scene(run):
     run("tp Dev 8 141.8 5.2 facing 8 141.1 8")
 
 
+def furniture_scene(run):
+    """The notice board, ledger, street lamp and bench side by side, facing the camera."""
+    clear_villagers(run)
+    for x, piece in ((11, "notice_board"), (9, "village_ledger"), (7, "street_lamp"), (5, "bench")):
+        run(f"setblock {x} 140 8 villagesim:{piece}[facing=north]")
+    run("tp Dev 8 142 3.5 facing 8 140.5 8")
+
+
 def sleep_scene(run):
     """A sleeping and an awake villager seen from close by: closed eyes against open ones, with glasses."""
     clear_villagers(run)
@@ -441,7 +449,7 @@ def mine_scene(run):
     return watch
 
 
-SCENES = {"mine": mine_scene, "build": build_scene, "paths": paths_scene, "maze": maze_scene, "merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "gear": gear_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
+SCENES = {"furniture": furniture_scene, "mine": mine_scene, "build": build_scene, "paths": paths_scene, "maze": maze_scene, "merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "gear": gear_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
 
 
 def shot(path):
