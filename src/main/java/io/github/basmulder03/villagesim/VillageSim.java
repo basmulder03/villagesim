@@ -5,6 +5,7 @@ import io.github.basmulder03.villagesim.building.BuildingService;
 import io.github.basmulder03.villagesim.building.Requirements;
 import io.github.basmulder03.villagesim.building.TokenEvents;
 import io.github.basmulder03.villagesim.config.ServerConfig;
+import io.github.basmulder03.villagesim.raid.Raids;
 import io.github.basmulder03.villagesim.debug.BuildingLayer;
 import io.github.basmulder03.villagesim.recognition.RecognitionPayload;
 import io.github.basmulder03.villagesim.debug.DebugLayers;
@@ -64,6 +65,9 @@ public final class VillageSim {
         NeoForge.EVENT_BUS.addListener(Trade::tick);
         NeoForge.EVENT_BUS.addListener(Trade::reset);
         NeoForge.EVENT_BUS.addListener(Market::reset);
+        NeoForge.EVENT_BUS.addListener(Raids::tick);
+        NeoForge.EVENT_BUS.addListener(Raids::onJoin);
+        DebugLayers.register("raids", Raids::shapes);
         NeoForge.EVENT_BUS.addListener(Offline::tick);
         NeoForge.EVENT_BUS.addListener(Offline::reset);
         NeoForge.EVENT_BUS.addListener(Reputation::hurt);

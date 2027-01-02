@@ -1,5 +1,6 @@
 package io.github.basmulder03.villagesim.command;
 
+import io.github.basmulder03.villagesim.raid.Raids;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -102,6 +103,20 @@ public final class VillageSimCommand {
                 // Calls the travelling merchant now, to the village you stand in.
                 .then(Commands.literal("merchant").requires(VillageSimCommand::allowed)
                         .executes(MoneyCommands::merchant))
+                // Sends a raid against the village you stand in now.
+                .then(Commands.literal("raid").requires(VillageSimCommand::allowed).executes(context -> {
+                    var source = context.getSource();
+                    var level = source.getLevel();
+                    var village = VillageStore.at(level, BlockPos.containing(source.getPosition()));
+                    if (village.isEmpty()) {
+                        source.sendFailure(Component.translatable("message.villagesim.no_village_here"));
+                        return 0;
+                    }
+                    int came = Raids.start(level, village.get());
+                    source.sendSuccess(() -> Component.translatable("message.villagesim.raid",
+                            village.get().name(), came), false);
+                    return came;
+                }))
                 // Does the daily wearing of paths now.
                 .then(Commands.literal("wear").requires(VillageSimCommand::allowed).executes(context -> {
                     Wear.update(context.getSource().getLevel());

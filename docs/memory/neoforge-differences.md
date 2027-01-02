@@ -26,3 +26,4 @@ Checked 2027-01-01. The "latest" docs describe 26.1, not 26.3.
 - A block diagonal from another gets no neighbour update; tokens only fall with their wall, a missing door turns them red.
 - 1.21.1 RenderStateShard.NO_DEPTH_TEST does not disable depth testing; call RenderSystem.disableDepthTest around endBatch. 26.3: Gizmos ... setAlwaysOnTop().
 - CubeListBuilder addBox(..., texScaleU, texScaleV) multiplies the sheet size: a huge scale with texOffs multiplied by it makes a box sample one texel (solid-colour accessories).
+- GameTest scenes: anchor them inside the structure's chunk (placement is random) and clear leftover test villages first, or one miss cascades into many failures. Run `runGameTestServer` repeatedly after adding a test: the grid layout shifts.

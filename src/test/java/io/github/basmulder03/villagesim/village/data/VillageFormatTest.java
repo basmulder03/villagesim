@@ -33,7 +33,7 @@ class VillageFormatTest {
             java.util.Map.of(UUID.randomUUID(), -40),
             java.util.Map.of(UUID.randomUUID(), new io.github.basmulder03.villagesim.village.Loan(50, 55, 3)),
             new io.github.basmulder03.villagesim.village.History(9, 1, java.util.Map.of("minecraft:wheat", 2),
-                    java.util.Map.of("minecraft:egg", 5)));
+                    java.util.Map.of("minecraft:egg", 5), 4));
 
     @Test
     void writtenVillageReadsBack() {

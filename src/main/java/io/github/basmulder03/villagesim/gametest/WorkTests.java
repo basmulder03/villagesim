@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.path.Routes;
+import io.github.basmulder03.villagesim.raid.Raids;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import io.github.basmulder03.villagesim.registry.ModEntities;
@@ -228,6 +229,28 @@ final class WorkTests {
         check(worker.getMaxHealth() == 30 && worker.getArmorValue() == 8, "a knight is no tougher");
         worker.setJob(JobType.FARMER);
         check(worker.skillLevel() == 0 && worker.getMaxHealth() == 20, "another branch kept the guard's strength");
+    }
+
+    static void raid(GameTestHelper helper) {
+        // Only its own chunk is claimed, so the raiders arrive where they can be found.
+        Scene scene = scene(helper, 130, JobType.GUARD, 0);
+        ServerLevel level = scene.level();
+        int came = Raids.start(level, scene.village());
+        check(came >= 1 && Raids.raiders(level).size() == came, "no raiders came: " + came);
+        Village raided = VillageStore.find(level.getServer(), scene.village().id()).orElseThrow();
+        check(raided.history().raided() == WorkGoal.time(level) / History.DAY, "the raid was not noted");
+        // A raider out of the guard's reach and sight still draws the guard.
+        var raider = Raids.raiders(level).getFirst();
+        BlockPos behind = scene.floor().offset(4, 1, 0);
+        level.setBlockAndUpdate(behind.west(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(behind.west().above(), Blocks.STONE.defaultBlockState());
+        raider.setPos(Vec3.atBottomCenterOf(behind));
+        String task = scene.task().orElseThrow().name();
+        check(task.equals("fight"), "the guard did " + task);
+        Raids.end(level);
+        check(Raids.raiders(level).isEmpty(), "raiders stayed");
+        scene.end();
+        helper.succeed();
     }
 
     static void meals(GameTestHelper helper) {
@@ -492,7 +515,7 @@ final class WorkTests {
                 .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
         Site site = new Site("house", 1, scene.floor().offset(0, 1, 3), 0, false);
         Village village = scene.village().withSites(List.of(site))
-                .withHistory(new History(1, -1, Map.of("minecraft:wheat", 12), Map.of()));
+                .withHistory(new History(1, -1, Map.of("minecraft:wheat", 12), Map.of(), 0));
         VillageStore.save(level.getServer(), village);
         stock(scene, Builds.needed(level, site));
         scene.chest().setItem(20, new ItemStack(Items.BREAD, 3));
@@ -540,14 +563,24 @@ final class WorkTests {
     }
 
     private static Scene scene(GameTestHelper helper, int height, JobType job) {
+        return scene(helper, height, job, 1);
+    }
+
+    /** @param margin chunks claimed around the scene's own */
+    private static Scene scene(GameTestHelper helper, int height, JobType job, int margin) {
         ServerLevel level = helper.getLevel();
-        BlockPos floor = helper.absolutePos(new BlockPos(0, height, 0));
+        // Tests are placed at random: keep the scene in the structure's own chunk, where entities are found.
+        BlockPos corner = helper.absolutePos(new BlockPos(0, height, 0));
+        BlockPos floor = new BlockPos((corner.getX() & ~15) + 7, corner.getY(), (corner.getZ() & ~15) + 6);
+        // A test that failed never removed its village, which would then claim its neighbours' ground.
+        VillageStore.all(level).stream().filter(village -> village.name().startsWith("Work "))
+                .forEach(village -> VillageStore.remove(level.getServer(), village.id()));
         BlockPos.betweenClosed(floor.offset(-4, 0, -4), floor.offset(4, 0, 4))
                 .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
         BlockPos chest = floor.offset(-2, 1, 0);
         level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
         Village village = VillageStore.create(level, "Work " + job.id(), floor, Optional.empty(),
-                Claims.around(floor, floor, 1)).orElseThrow();
+                Claims.around(floor, floor, margin)).orElseThrow();
         village = village.withBuildings(List.of(
                 new Building(BuildingType.STORAGE.id(), chest.north(), chest, chest, true)));
         VillageStore.save(level.getServer(), village);

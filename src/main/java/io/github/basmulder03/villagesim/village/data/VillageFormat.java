@@ -13,16 +13,16 @@ import net.minecraft.nbt.NbtOps;
 /** The saved form of a village. Add a migration step here whenever the layout changes. */
 public final class VillageFormat {
     /**
-     * Schema 10 added the gathering history. Schema 9 added loans. Schema 8 added reputation. Schema 7 added recently
-     * sold lots. Schema 6 added building sites. Schema 5 added keep amounts. Schema 4 added the treasury and its log.
-     * Schema 3 added buildings. Schema 2 added ownership and claimed chunks. Version 1 villages get the old starting
-     * claim of radius 2.
+     * Schema 11 added the last raid. Schema 10 added the gathering history. Schema 9 added loans. Schema 8 added
+     * reputation. Schema 7 added recently sold lots. Schema 6 added building sites. Schema 5 added keep amounts.
+     * Schema 4 added the treasury and its log. Schema 3 added buildings. Schema 2 added ownership and claimed chunks.
+     * Version 1 villages get the old starting claim of radius 2.
      */
     public static final Migrations MIGRATIONS = new Migrations(List.of(
             VillageFormat::addOwnershipAndClaim, VillageFormat::addBuildings, VillageFormat::addTreasury,
             VillageFormat::addKeepAmounts, VillageFormat::addSites,
             VillageFormat::addGlut, VillageFormat::addReputation,
-            VillageFormat::addLoans, VillageFormat::addHistory));
+            VillageFormat::addLoans, VillageFormat::addHistory, VillageFormat::addRaids));
 
     private VillageFormat() {
     }
@@ -58,6 +58,15 @@ public final class VillageFormat {
         history.put("today", new CompoundTag());
         history.put("rate", new CompoundTag());
         tag.put("history", history);
+        return tag;
+    }
+
+    private static CompoundTag addRaids(CompoundTag tag) {
+        //? if >=26.1 {
+        /*tag.getCompoundOrEmpty("history").putLong("raided", 0);
+        *///?} else {
+        tag.getCompound("history").putLong("raided", 0);
+        //?}
         return tag;
     }
 
