@@ -1,6 +1,7 @@
 package io.github.basmulder03.villagesim.work;
 
 import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.raid.Raids;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.village.Economy;
 import io.github.basmulder03.villagesim.village.History;
@@ -77,7 +78,16 @@ public final class Offline {
                     if (Requests.villagers(level, village).isEmpty()) {
                         continue;
                     }
-                    Report report = catchUp(level, village, days);
+                    // Raids first: the dead gather nothing, and what is stolen cannot pay salaries.
+                    Raids.Toll toll = Raids.unwatched(level, village, Requests.villagers(level, village), days);
+                    Village after = VillageStore.find(level.getServer(), village.id()).orElseThrow();
+                    Report report = catchUp(level, after, days);
+                    if (toll.raids() > 0) {
+                        level.players().stream().filter(player -> village.claims(player.blockPosition()))
+                                .forEach(player -> player.sendSystemMessage(Component.translatable(
+                                        "message.villagesim.raided_away", village.name(), toll.raids(), toll.coins(),
+                                        toll.deaths())));
+                    }
                     level.players().stream().filter(player -> village.claims(player.blockPosition()))
                             .forEach(player -> player.sendSystemMessage(Component.translatable(
                                     "message.villagesim.caught_up", village.name(), report.days(), report.gathered(),
