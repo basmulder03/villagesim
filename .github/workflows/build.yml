@@ -35,3 +35,14 @@ jobs:
           name: villagesim-${{ matrix.minecraft }}
           path: versions/${{ matrix.minecraft }}/build/libs/*.jar
           if-no-files-found: error
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Community app tests
+        run: |
+          cd web
+          python3 -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt
+          .venv/bin/python -m unittest

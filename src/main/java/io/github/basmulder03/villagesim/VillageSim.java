@@ -5,6 +5,7 @@ import io.github.basmulder03.villagesim.building.BuildingService;
 import io.github.basmulder03.villagesim.building.Requirements;
 import io.github.basmulder03.villagesim.building.TokenEvents;
 import io.github.basmulder03.villagesim.config.ServerConfig;
+import io.github.basmulder03.villagesim.community.Community;
 import io.github.basmulder03.villagesim.raid.Raids;
 import io.github.basmulder03.villagesim.village.Milestones;
 import io.github.basmulder03.villagesim.life.Families;
@@ -71,6 +72,7 @@ public final class VillageSim {
         NeoForge.EVENT_BUS.addListener(Market::reset);
         NeoForge.EVENT_BUS.addListener(Families::tick);
         NeoForge.EVENT_BUS.addListener(Milestones::tick);
+        NeoForge.EVENT_BUS.addListener(Community::onStarting);
         NeoForge.EVENT_BUS.addListener(Raids::tick);
         NeoForge.EVENT_BUS.addListener(Raids::onJoin);
         DebugLayers.register("raids", Raids::shapes);
