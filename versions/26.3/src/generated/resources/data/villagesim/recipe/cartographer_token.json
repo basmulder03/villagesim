@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "result": {
+    "id": "villagesim:cartographer_token",
+    "count": 1
+  },
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:compass"
+  ]
+}

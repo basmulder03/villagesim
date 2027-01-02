@@ -23,7 +23,7 @@ JOBS = {"farmer": "minecraft:wooden_hoe", "lumberjack": "minecraft:wooden_axe", 
         "courier": "minecraft:leather", "guard": "minecraft:wooden_sword",
         "builder": "minecraft:brick",
         "miner": "minecraft:stone_pickaxe",
-        "blacksmith": "minecraft:furnace", "priest": "minecraft:candle", "teacher": "minecraft:feather", "librarian": "minecraft:writable_book", "knight": "minecraft:iron_ingot", "archer": "minecraft:bow"}
+        "blacksmith": "minecraft:furnace", "priest": "minecraft:candle", "teacher": "minecraft:feather", "librarian": "minecraft:writable_book", "cartographer": "minecraft:compass", "knight": "minecraft:iron_ingot", "archer": "minecraft:bow"}
 
 
 def write(root, path, data):

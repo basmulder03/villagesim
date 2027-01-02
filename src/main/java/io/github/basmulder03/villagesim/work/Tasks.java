@@ -114,6 +114,7 @@ public final class Tasks {
                 case SMITH -> Tools.smith(villager, level, here, storage);
                 case CONSOLE -> console(villager, level, here);
                 case LEARN -> Study.lesson(villager, level, here);
+                case MAP -> Cartography.draw(villager, level, here, storage, XP);
                 case TEACH -> Study.attend(level, here, BuildingType.SCHOOL, "teach", 200,
                         () -> villager.addExperience(XP));
                 case LIBRARY -> Study.attend(level, here, BuildingType.LIBRARY, "library", 200,

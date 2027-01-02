@@ -11,5 +11,6 @@
  "blacksmith_token": {"subject": "a black iron anvil with a hammer", "face": [190, 100, 40]},
  "priest_token": {"subject": "a closed holy book with a golden cross on the cover", "face": [110, 70, 150]},
  "teacher_token": {"subject": "a white feather quill standing in a black inkwell", "face": [60, 130, 130]},
- "librarian_token": {"subject": "a stack of three thick colorful books", "face": [120, 80, 50]}
+ "librarian_token": {"subject": "a stack of three thick colorful books", "face": [120, 80, 50]},
+ "cartographer_token": {"subject": "a golden compass with a red needle", "face": [70, 100, 160]}
 }
