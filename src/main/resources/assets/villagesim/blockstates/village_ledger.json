@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "villagesim:block/village_ledger"
+    },
+    "facing=east": {
+      "model": "villagesim:block/village_ledger",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "villagesim:block/village_ledger",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "villagesim:block/village_ledger",
+      "y": 270
+    }
+  }
+}

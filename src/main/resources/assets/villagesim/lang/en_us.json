@@ -166,5 +166,9 @@
   "advancements.villagesim.church.text": "Your village has a church",
   "item.villagesim.cartographer_token": "Cartographer Token",
   "job.villagesim.cartographer": "Cartographer",
-  "item.villagesim.village_map": "Map of %s"
+  "item.villagesim.village_map": "Map of %s",
+  "block.villagesim.notice_board": "Notice Board",
+  "block.villagesim.village_ledger": "Village Ledger",
+  "block.villagesim.street_lamp": "Street Lamp",
+  "block.villagesim.bench": "Bench"
 }

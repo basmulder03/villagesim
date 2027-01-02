@@ -4,8 +4,8 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.basmulder03.villagesim.village.Boards;
 import io.github.basmulder03.villagesim.village.TradeOffer;
-import io.github.basmulder03.villagesim.village.Transaction;
 import io.github.basmulder03.villagesim.village.Loan;
 import io.github.basmulder03.villagesim.village.Reputation;
 import io.github.basmulder03.villagesim.village.Village;
@@ -23,7 +23,6 @@ import net.minecraft.server.level.ServerPlayer;
 
 /** Wallets and treasuries. Members see and fill the treasury; only its owner takes money out. */
 final class MoneyCommands {
-    private static final int SHOWN = 8;
 
     private MoneyCommands() {
     }
@@ -58,13 +57,7 @@ final class MoneyCommands {
         if (village.role(player.getUUID()) == Village.Role.VISITOR && !VillageSimCommand.allowed(source)) {
             return fail(source, "message.villagesim.not_your_village", village.name());
         }
-        source.sendSuccess(() -> Component.translatable("message.villagesim.treasury", village.name(),
-                village.treasury()), false);
-        for (Transaction entry : village.log().subList(Math.max(0, village.log().size() - SHOWN),
-                village.log().size())) {
-            source.sendSuccess(() -> Component.translatable("transaction.villagesim." + entry.reason(),
-                    entry.amount(), entry.who()), false);
-        }
+        Boards.accounts(village).forEach(line -> source.sendSuccess(() -> line, false));
         return 1;
     }
 

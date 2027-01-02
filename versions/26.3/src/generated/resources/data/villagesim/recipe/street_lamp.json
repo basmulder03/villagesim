@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "result": {
+    "id": "villagesim:street_lamp",
+    "count": 1
+  },
+  "ingredients": [
+    "minecraft:torch",
+    "#minecraft:wooden_fences"
+  ]
+}

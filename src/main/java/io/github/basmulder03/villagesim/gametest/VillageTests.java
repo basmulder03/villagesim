@@ -253,6 +253,9 @@ final class VillageTests {
         for (BuildingType type : BuildingType.values()) {
             check(hasRecipe(level, type.id() + "_token"), "a token recipe did not load");
         }
+        for (String piece : java.util.List.of("notice_board", "village_ledger", "street_lamp", "bench")) {
+            check(hasRecipe(level, piece), "no recipe for " + piece);
+        }
         level.setBlockAndUpdate(home.offset(2, 1, 0), Blocks.AIR.defaultBlockState());
         use(level, founder, homeToken);
         check(!level.getBlockState(homeToken).getValue(StructureTokenBlock.VALID), "a home with no door counted");
