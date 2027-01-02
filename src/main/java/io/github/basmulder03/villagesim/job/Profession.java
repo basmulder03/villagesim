@@ -20,11 +20,12 @@ import java.util.function.Function;
  * @param salary    coins a day at skill level 0
  * @param strikes   whether unpaid workers stop, instead of working slower
  * @param schooling whether only those who have been to school can take it
+ * @param university whether they must have finished university too
  * @param plan      activities, the most urgent first
  */
 public record Profession(int workStart, int workEnd, String tool, String wardrobe, Optional<String> gear,
         Optional<String> ammo, int salary, boolean strikes,
-        int health, int damage, int armor, boolean schooling, List<Activity> plan) {
+        int health, int damage, int armor, boolean schooling, boolean university, List<Activity> plan) {
     public static final int DAY_TICKS = 24000;
     /** Everyone eats when hungry; activities above this priority come before the meal. */
     private static final int EAT_PRIORITY = 50;
@@ -64,7 +65,8 @@ public record Profession(int workStart, int workEnd, String tool, String wardrob
                 first(chain, JobDefinition::salary).orElse(10), first(chain, JobDefinition::strikes).orElse(false),
                 first(chain, JobDefinition::health).orElse(20), first(chain, JobDefinition::damage).orElse(5),
                 first(chain, JobDefinition::armor).orElse(0),
-                first(chain, JobDefinition::schooling).orElse(false), plan));
+                first(chain, JobDefinition::schooling).orElse(false),
+                first(chain, JobDefinition::university).orElse(false), plan));
     }
 
     private static <T> Optional<T> first(List<JobDefinition> chain, Function<JobDefinition, Optional<T>> field) {

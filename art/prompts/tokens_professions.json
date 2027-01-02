@@ -12,5 +12,7 @@
  "priest_token": {"subject": "a closed holy book with a golden cross on the cover", "face": [110, 70, 150]},
  "teacher_token": {"subject": "a white feather quill standing in a black inkwell", "face": [60, 130, 130]},
  "librarian_token": {"subject": "a stack of three thick colorful books", "face": [120, 80, 50]},
- "cartographer_token": {"subject": "a golden compass with a red needle", "face": [70, 100, 160]}
+ "cartographer_token": {"subject": "a golden compass with a red needle", "face": [70, 100, 160]},
+ "professor_token": {"subject": "a black graduation cap with a golden tassel", "face": [140, 40, 50]},
+ "enchanter_token": {"subject": "a glowing purple crystal gem", "face": [40, 40, 90]}
 }

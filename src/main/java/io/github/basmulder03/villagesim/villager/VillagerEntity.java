@@ -102,6 +102,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     /** The token of the home this villager lives in. */
     private BlockPos home;
     private static final int SCHOOLED = 6000;
+    private static final int GRADUATED = 18000;
     private static final int APPRENTICE_RANGE = 8;
     private static final int MASTER_LEAD = 2;
     /** Ticks lived since first seen, which is what ageing counts. */
@@ -264,6 +265,10 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
 
     public boolean isSchooled() {
         return study >= SCHOOLED;
+    }
+
+    public boolean isGraduated() {
+        return study >= GRADUATED;
     }
 
     public void study(int ticks) {

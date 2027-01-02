@@ -486,6 +486,23 @@ final class WorkTests {
         helper.succeed();
     }
 
+    /** Lapis and plain gear in storage become an enchanted tool; only graduates may do it. */
+    static void enchanter(GameTestHelper helper) {
+        Scene scene = scene(helper, 210, JobType.ENCHANTER);
+        scene.chest().setItem(0, new ItemStack(Items.IRON_PICKAXE));
+        check(scene.task().isEmpty(), "enchanted without lapis");
+        scene.chest().setItem(1, new ItemStack(Items.LAPIS_LAZULI, 4));
+        check(scene.work().equals(java.util.List.of("enchant")), "nothing was enchanted, or more than once");
+        check(scene.chest().getItem(0).isEnchanted(), "the pickaxe has no enchantment");
+        check(scene.stored(Items.LAPIS_LAZULI) == 1, "wrong lapis left");
+        VillagerEntity pupil = scene.worker();
+        check(!pupil.isGraduated(), "born a graduate");
+        pupil.study(18000);
+        check(pupil.isGraduated() && pupil.isSchooled(), "lessons did not count");
+        scene.end();
+        helper.succeed();
+    }
+
     static void meals(GameTestHelper helper) {
         Scene scene = scene(helper, 70, JobType.COURIER);
         VillagerEntity guest = new VillagerEntity(ModEntities.VILLAGER.get(), scene.level());
