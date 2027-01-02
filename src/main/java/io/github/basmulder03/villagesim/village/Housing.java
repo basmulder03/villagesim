@@ -47,7 +47,7 @@ public final class Housing {
         }
     }
 
-    private static int beds(ServerLevel level, Building building) {
+    public static int beds(ServerLevel level, Building building) {
         int beds = 0;
         for (BlockPos pos : BlockPos.betweenClosed(building.min(), building.max())) {
             BlockState state = level.getBlockState(pos);

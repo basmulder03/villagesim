@@ -27,4 +27,4 @@ Status: done.
 - 8.4: every fourth raid is led by a necromancer (an evoker with 60 health who raises a zombie every 10 s, up to 8 around it). A village with water at its claim edge gets pirates (pillagers) every fourth raid, ashore beside that water. Boats wait for E12. `/villagesim raid necromancer|pirates` tries them.
 
 ## Blockers
-- E9 (community web app): needs the owner to choose hosting and how players log in (own accounts, GitHub, Discord). Asked 2027-01-02.
+None. E9 was skipped by the owner; see sprint 09.

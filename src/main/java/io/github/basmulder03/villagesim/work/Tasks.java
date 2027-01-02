@@ -180,7 +180,7 @@ public final class Tasks {
     }
 
     /** The slot of a chest that holds a meal. */
-    static Optional<Integer> meal(ServerLevel level, BlockPos pos) {
+    public static Optional<Integer> meal(ServerLevel level, BlockPos pos) {
         Container chest = chest(level, pos);
         if (chest != null) {
             for (int slot = 0; slot < chest.getContainerSize(); slot++) {
@@ -197,7 +197,7 @@ public final class Tasks {
     }
 
     /** Chests of the village's storage rooms. */
-    static List<BlockPos> storage(ServerLevel level, Village village) {
+    public static List<BlockPos> storage(ServerLevel level, Village village) {
         List<BlockPos> chests = new ArrayList<>();
         for (Building building : village.buildings()) {
             if (building.valid() && building.type().equals(BuildingType.STORAGE.id())) {

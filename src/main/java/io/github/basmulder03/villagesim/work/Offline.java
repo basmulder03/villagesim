@@ -82,6 +82,7 @@ public final class Offline {
                     Raids.Toll toll = Raids.unwatched(level, village, Requests.villagers(level, village), days);
                     Village after = VillageStore.find(level.getServer(), village.id()).orElseThrow();
                     Report report = catchUp(level, after, days);
+                    Requests.villagers(level, after).forEach(villager -> villager.live(days * History.DAY));
                     if (toll.raids() > 0) {
                         level.players().stream().filter(player -> village.claims(player.blockPosition()))
                                 .forEach(player -> player.sendSystemMessage(Component.translatable(

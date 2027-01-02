@@ -4,6 +4,7 @@ import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.building.BuildingType;
 import java.util.ArrayList;
 import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.life.Families;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.path.Routes;
 import io.github.basmulder03.villagesim.raid.RaidRules;
@@ -307,6 +308,48 @@ final class WorkTests {
         check(toll.deaths() <= 1 && villagers.stream().filter(VillagerEntity::isAlive).count() == 4 - toll.deaths(),
                 "too many died " + toll);
         villagers.forEach(VillagerEntity::discard);
+        scene.end();
+        helper.succeed();
+    }
+
+    /** A couple with a bed to spare and food in storage has a child, who grows up. */
+    static void children(GameTestHelper helper) {
+        Scene scene = scene(helper, 160, JobType.FARMER);
+        ServerLevel level = scene.level();
+        BlockPos token = scene.floor().offset(2, 2, 2);
+        BlockPos from = scene.floor().offset(0, 1, 2);
+        for (int x = 0; x < 3; x++) {
+            level.setBlock(from.offset(x, 0, 0), redBed().defaultBlockState()
+                    .setValue(BedBlock.PART, BedPart.HEAD), Block.UPDATE_CLIENTS);
+        }
+        Village village = scene.village().withBuildings(java.util.List.of(scene.village().buildings().getFirst(),
+                new Building(BuildingType.HOME.id(), token, from, from.offset(2, 1, 0), true)));
+        VillageStore.save(level.getServer(), village);
+        VillagerEntity mother = scene.worker();
+        VillagerEntity father = new VillagerEntity(ModEntities.VILLAGER.get(), level);
+        father.setPos(mother.position());
+        father.setNoGravity(true);
+        level.addFreshEntity(father);
+        mother.setFemale(true);
+        father.setFemale(false);
+        mother.setHome(token);
+        father.setHome(token);
+        check(Families.births(level, village, 1).isEmpty(), "a child was born to a village without food");
+        scene.chest().setItem(0, new ItemStack(Items.BREAD, 1));
+        var born = Families.births(level, village, 1);
+        check(born.size() == 1, "no child");
+        VillagerEntity child = born.getFirst();
+        check(child.isBaby() && child.isChildOf(mother) && child.isChildOf(father), "not their child");
+        check(Families.births(level, village, 1).isEmpty(), "more children than beds");
+        child.live(History.DAY * 3);
+        check(!child.isBaby() && child.age() == 3, "the child did not grow up");
+        child.live(History.DAY * 300);
+        check(!child.isAlive(), "nobody dies of old age");
+        child.discard();
+        father.discard();
+        for (int x = 0; x < 3; x++) {
+            level.removeBlock(from.offset(x, 0, 0), false);
+        }
         scene.end();
         helper.succeed();
     }
