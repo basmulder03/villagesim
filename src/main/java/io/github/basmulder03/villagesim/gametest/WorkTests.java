@@ -3,6 +3,8 @@ package io.github.basmulder03.villagesim.gametest;
 import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.building.BuildingType;
 import java.util.ArrayList;
+import io.github.basmulder03.villagesim.block.StructureTokenBlock;
+import io.github.basmulder03.villagesim.registry.ModBlocks;
 import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.life.Families;
 import io.github.basmulder03.villagesim.registry.Made;
@@ -350,6 +352,40 @@ final class WorkTests {
         for (int x = 0; x < 3; x++) {
             level.removeBlock(from.offset(x, 0, 0), false);
         }
+        scene.end();
+        helper.succeed();
+    }
+
+    /** A death: the child mourns, the church digs a grave, and the priest consoles. */
+    static void death(GameTestHelper helper) {
+        Scene scene = scene(helper, 170, JobType.PRIEST);
+        ServerLevel level = scene.level();
+        BlockPos token = scene.floor().offset(3, 2, -3);
+        level.setBlock(token, ModBlocks.token(BuildingType.CHURCH).defaultBlockState()
+                .setValue(StructureTokenBlock.FACING, Direction.SOUTH), Block.UPDATE_CLIENTS);
+        BlockPos hall = scene.floor().offset(-4, 1, -4);
+        VillageStore.save(level.getServer(), scene.village().withBuildings(java.util.List.of(
+                scene.village().buildings().getFirst(),
+                new Building(BuildingType.CHURCH.id(), token, hall, hall, true))));
+        VillagerEntity parent = new VillagerEntity(ModEntities.VILLAGER.get(), level);
+        VillagerEntity child = new VillagerEntity(ModEntities.VILLAGER.get(), level);
+        for (VillagerEntity villager : java.util.List.of(parent, child)) {
+            villager.setPos(scene.worker().position());
+            villager.setNoGravity(true);
+            level.addFreshEntity(villager);
+        }
+        child.setParents(parent.getUUID(), parent.getUUID());
+        check(scene.task().isEmpty(), "consoled before anyone died");
+        parent.die(level.damageSources().genericKill());
+        check(child.isGrieving(), "the child does not mourn");
+        check(BlockPos.betweenClosedStream(scene.floor().offset(-4, 1, -4), scene.floor().offset(4, 1, 4))
+                .anyMatch(pos -> level.getBlockState(pos).is(Blocks.SPRUCE_SIGN)), "no grave");
+        check(scene.work().equals(java.util.List.of("console")), "the priest did not console");
+        check(!child.isGrieving(), "still mourning");
+        parent.discard();
+        child.discard();
+        BlockPos.betweenClosed(scene.floor().offset(-4, 1, -4), scene.floor().offset(4, 2, 4))
+                .forEach(pos -> level.removeBlock(pos, false));
         scene.end();
         helper.succeed();
     }

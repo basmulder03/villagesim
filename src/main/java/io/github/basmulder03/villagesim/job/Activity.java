@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /** What a villager's AI can choose to do. Job files give each a priority; {@code work.Tasks} carries them out. */
 public enum Activity {
-    FIGHT, SHOOT, PATROL, EQUIP, EAT, SHOP, SERVE, SMITH,
+    FIGHT, SHOOT, PATROL, EQUIP, EAT, SHOP, SERVE, SMITH, CONSOLE,
     HARVEST(true), CHOP(true), COLLECT(true), COOK(true), BUILD(true), MINE(true);
 
     /** Gathering and crafting: pointless without a storage to take the result to and a free pocket. */

@@ -16,13 +16,13 @@ BAD = (190, 48, 40)
 
 # building type -> the item crafted with paper
 TOKENS = {"town_hall": "minecraft:gold_ingot", "home": "#minecraft:wool", "storage": "minecraft:chest",
-          "market": "minecraft:emerald"}
+          "market": "minecraft:emerald", "church": "minecraft:candle"}
 # job -> the item crafted with paper
 JOBS = {"farmer": "minecraft:wooden_hoe", "lumberjack": "minecraft:wooden_axe", "cook": "minecraft:bowl",
         "courier": "minecraft:leather", "guard": "minecraft:wooden_sword",
         "builder": "minecraft:brick",
         "miner": "minecraft:stone_pickaxe",
-        "blacksmith": "minecraft:furnace", "knight": "minecraft:iron_ingot", "archer": "minecraft:bow"}
+        "blacksmith": "minecraft:furnace", "priest": "minecraft:book", "knight": "minecraft:iron_ingot", "archer": "minecraft:bow"}
 
 
 def write(root, path, data):
