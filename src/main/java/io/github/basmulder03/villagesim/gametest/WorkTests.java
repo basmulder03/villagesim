@@ -390,6 +390,32 @@ final class WorkTests {
         helper.succeed();
     }
 
+    /** A jobless villager learns while a teacher works, and an apprentice learns faster beside a master. */
+    static void school(GameTestHelper helper) {
+        Scene scene = scene(helper, 180, JobType.TEACHER);
+        ServerLevel level = scene.level();
+        BlockPos room = scene.floor().offset(1, 1, 1);
+        VillageStore.save(level.getServer(), scene.village().withBuildings(java.util.List.of(
+                scene.village().buildings().getFirst(),
+                new Building(BuildingType.SCHOOL.id(), room, room, room, true))));
+        VillagerEntity pupil = new VillagerEntity(ModEntities.VILLAGER.get(), level);
+        pupil.setPos(scene.worker().position());
+        pupil.setNoGravity(true);
+        level.addFreshEntity(pupil);
+        // The test world's clock is at morning or not; lessons are only given by day.
+        check(!pupil.isSchooled(), "born schooled");
+        pupil.study(6000);
+        check(pupil.isSchooled(), "lessons did not count");
+        check(scene.task().map(task -> task.name().equals("teach")).orElse(false), "the teacher does not teach");
+        scene.worker().addExperience(900);
+        pupil.setJob(JobType.TEACHER);
+        pupil.addExperience(50);
+        check(pupil.skillLevel() == 1, "the apprentice learnt no faster beside a master");
+        pupil.discard();
+        scene.end();
+        helper.succeed();
+    }
+
     static void meals(GameTestHelper helper) {
         Scene scene = scene(helper, 70, JobType.COURIER);
         VillagerEntity guest = new VillagerEntity(ModEntities.VILLAGER.get(), scene.level());

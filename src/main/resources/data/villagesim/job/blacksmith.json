@@ -1,1 +1,1 @@
-{"work_start": 500, "work_end": 11500, "tool": "minecraft:iron_ingot", "wardrobe": "miner", "salary": 14, "strikes": true, "activities": {"smith": 10}}
+{"schooling": true, "work_start": 500, "work_end": 11500, "tool": "minecraft:iron_ingot", "wardrobe": "miner", "salary": 14, "strikes": true, "activities": {"smith": 10}}

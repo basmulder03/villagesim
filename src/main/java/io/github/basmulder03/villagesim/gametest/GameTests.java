@@ -89,6 +89,9 @@ public final class GameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> DEATH =
             FUNCTIONS.register("death", () -> WorkTests::death);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SCHOOL =
+            FUNCTIONS.register("school", () -> WorkTests::school);
+
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> RAID =
             FUNCTIONS.register("raid", () -> WorkTests::raid);
 
@@ -122,6 +125,7 @@ public final class GameTests {
         add(event, environment, MINE);
         add(event, environment, OFFLINE);
         add(event, environment, RAID);
+        add(event, environment, SCHOOL);
         add(event, environment, DEATH);
         add(event, environment, CHILDREN);
         add(event, environment, UNWATCHED);
@@ -242,6 +246,11 @@ public final class GameTests {
     @GameTest(template = "empty")
     public static void death(GameTestHelper helper) {
         WorkTests.death(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void school(GameTestHelper helper) {
+        WorkTests.school(helper);
     }
 
     @GameTest(template = "empty")

@@ -16,6 +16,7 @@ public final class ServerConfig {
     public static final ModConfigSpec.IntValue BIRTH_CHANCE;
     public static final ModConfigSpec.IntValue CHILD_DAYS;
     public static final ModConfigSpec.IntValue LIFESPAN_DAYS;
+    public static final ModConfigSpec.BooleanValue REQUIRE_SCHOOLING;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -49,6 +50,10 @@ public final class ServerConfig {
         LIFESPAN_DAYS = builder
                 .comment("Days an adult lives before dying of old age, give or take a fifth. 0 turns it off.")
                 .defineInRange("lifespanDays", 200, 0, 10000);
+        REQUIRE_SCHOOLING = builder
+                .comment("Skilled jobs (guard, cook, builder, blacksmith, priest, librarian) need school first.",
+                        "Operators are not held to this.")
+                .define("requireSchooling", true);
         SPEC = builder.build();
     }
 

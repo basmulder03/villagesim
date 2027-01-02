@@ -74,7 +74,7 @@ class JobTest {
 
     private static Profession shift(int start, int end) {
         return new Profession(start, end, "a", "b", java.util.Optional.empty(),
-                java.util.Optional.empty(), 1, false, 20, 5, 0, java.util.List.of());
+                java.util.Optional.empty(), 1, false, 20, 5, 0, false, java.util.List.of());
     }
 
     @Test
