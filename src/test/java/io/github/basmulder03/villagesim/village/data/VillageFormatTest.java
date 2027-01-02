@@ -21,7 +21,8 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class VillageFormatTest {
-    private final Village village = new Village(UUID.randomUUID(), "Oakford", // Not Level.NETHER: loading Level needs a running mod loader.
+    private final Village village = new Village(UUID.randomUUID(), "Oakford",
+            // Not Level.NETHER: loading Level needs a running mod loader.
             ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether")),
             new BlockPos(1, -60, 3), Optional.of(UUID.randomUUID()), Set.of(UUID.randomUUID()),
             Claims.around(BlockPos.ZERO, BlockPos.ZERO, 1),
@@ -123,8 +124,14 @@ class VillageFormatTest {
     @Test
     void migrationsRunInOrderFromTheSavedVersion() {
         Migrations migrations = new Migrations(List.of(
-                tag -> { tag.putString("log", "never"); return tag; },
-                tag -> { tag.putString("log", "second"); return tag; }));
+                tag -> {
+                    tag.putString("log", "never");
+                    return tag;
+                },
+                tag -> {
+                    tag.putString("log", "second");
+                    return tag;
+                }));
         CompoundTag saved = new CompoundTag();
         saved.putInt(Migrations.VERSION_KEY, 2);
 

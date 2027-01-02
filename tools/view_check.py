@@ -1,4 +1,4 @@
-"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories|work|guard|lunch|merchant|maze|paths|build|mine]
+"""Screenshot of a scene in a real client. Usage: python3 tools/view_check.py VERSION OUT.png [village|villagers|sleep|tokens|recognition|jobs|accessories|work|guard|gear|lunch|merchant|maze|paths|build|mine]
 
 Needs X, wmctrl, Pillow and an unlocked screen. Opens a game window; sends no keyboard or mouse input."""
 import os, pathlib, shutil, signal, subprocess, sys, time
@@ -33,6 +33,14 @@ def villagers_scene(run):
         print(action, run(f"execute positioned {x} 140 8 run villagesim action {action}"))
     run("summon villagesim:villager 0 140 8 {NoAI:1b,Rotation:[180f,0f],female:1b,child:1b}")
     run("tp Dev 8 141 0.5 facing 7.5 140.8 8")
+
+
+def gear_scene(run):
+    """A knight and an archer from behind and from the side: scabbard and quiver."""
+    clear_villagers(run)
+    for x, job, yaw in ((12, "knight", 0), (10, "archer", 0), (7, "archer", 90), (5, "knight", 270)):
+        run(f"summon villagesim:villager {x} 140 8 {{NoAI:1b,Rotation:[{yaw}f,0f],job:\"{job}\"}}")
+    run("tp Dev 8.5 141.8 3.5 facing 8.5 140.9 8")
 
 
 def sleep_scene(run):
@@ -155,7 +163,7 @@ def work_scene(run):
 
 
 def guard_scene(run):
-    """At night a guard meets two zombies."""
+    """At night a knight and an archer meet two zombies."""
     clear_villagers(run)
     run("execute positioned 8 140 8 run villagesim village create Oakford")
     run("fill -6 139 -6 22 139 22 minecraft:grass_block")
@@ -163,7 +171,8 @@ def guard_scene(run):
     for x in (3, 9, 15):
         run(f"setblock {x} 141 13 minecraft:lantern")
     run("time set 14000")
-    run("summon villagesim:villager 5 140 8 {job:\"guard\",Tags:[\"guard\"]}")
+    run("summon villagesim:villager 5 140 8 {job:\"knight\",Tags:[\"guard\"],tool:{id:\"minecraft:iron_sword\",count:1}}")
+    run("summon villagesim:villager 6 140 6 {job:\"archer\",tool:{id:\"minecraft:bow\",count:1}}")
     run("effect give Dev minecraft:night_vision infinite 0 true")
     run("tp Dev 9 142.2 3.5 facing 9 140.8 8.5")
 
@@ -432,7 +441,7 @@ def mine_scene(run):
     return watch
 
 
-SCENES = {"mine": mine_scene, "build": build_scene, "paths": paths_scene, "maze": maze_scene, "merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
+SCENES = {"mine": mine_scene, "build": build_scene, "paths": paths_scene, "maze": maze_scene, "merchant": merchant_scene, "lunch": lunch_scene, "work": work_scene, "guard": guard_scene, "gear": gear_scene, "village": village_scene, "villagers": villagers_scene, "sleep": sleep_scene, "tokens": tokens_scene, "recognition": recognition_scene, "jobs": jobs_scene, "accessories": accessories_scene}
 
 
 def shot(path):

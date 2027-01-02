@@ -2,7 +2,9 @@ package io.github.basmulder03.villagesim.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.basmulder03.villagesim.VillageSim;
+//? if <26.1 {
 import io.github.basmulder03.villagesim.wardrobe.Outfit;
+//?}
 import io.github.basmulder03.villagesim.wardrobe.Slot;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;

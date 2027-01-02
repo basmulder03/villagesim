@@ -110,8 +110,14 @@ final class WorkTests {
         scene.level().setBlockAndUpdate(crop.below(), Blocks.FARMLAND.defaultBlockState());
         CropBlock wheat = (CropBlock) Blocks.WHEAT;
         scene.level().setBlockAndUpdate(crop, wheat.getStateForAge(wheat.getMaxAge()));
+        // A novice takes the iron hoe and leaves the diamond one.
+        scene.chest().setItem(10, new ItemStack(Items.DIAMOND_HOE));
+        scene.chest().setItem(11, new ItemStack(Items.IRON_HOE));
         List<String> done = scene.work();
-        check(done.equals(List.of("harvest", "deliver")), "farmer did " + done);
+        check(done.equals(List.of("equip", "harvest", "deliver")), "farmer did " + done);
+        var hoe = scene.worker().tool();
+        check(hoe.is(Items.IRON_HOE) && hoe.getDamageValue() == 1, "the farmer's tool is " + hoe + ", unworn");
+        check(scene.stored(Items.DIAMOND_HOE) == 1, "a novice took the diamond hoe");
         check(scene.level().getBlockState(crop).equals(wheat.getStateForAge(0)), "the field was not replanted");
         check(scene.stored(Items.WHEAT) == 1, "no wheat in storage");
         check(scene.worker().getInventory().isEmpty(), "the farmer kept something");
@@ -187,8 +193,41 @@ final class WorkTests {
         check(task.name().equals("fight") && zombie.getHealth() < before, "the zombie was not hit");
         zombie.discard();
         check(!task.there().getAsBoolean(), "the fight went on without an enemy");
+        archer(scene);
         scene.end();
         helper.succeed();
+    }
+
+    /** Specialising keeps the experience; an archer shoots from a distance and a knight is tougher. */
+    private static void archer(Scene scene) {
+        VillagerEntity worker = scene.worker();
+        worker.addExperience(400);
+        worker.setJob(JobType.ARCHER);
+        check(worker.skillLevel() >= 2, "specialising lost the experience");
+        worker.setTool(new ItemStack(Items.BOW));
+        //? if >=26.1 {
+        /*Monster far = (Monster) EntityTypes.ZOMBIE.create(scene.level(),
+                net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        *///?} else {
+        Monster far = EntityType.ZOMBIE.create(scene.level());
+        //?}
+        BlockPos at = scene.floor().offset(4, 1, 0);
+        far.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        scene.level().addFreshEntity(far);
+        Task shot = scene.task().orElseThrow();
+        check(shot.name().equals("shoot") && shot.reach() > 4, "the archer did " + shot.name());
+        shot.finish().run();
+        check(worker.tool().getDamageValue() == 1, "the bow did not wear");
+        var arrows = scene.level().getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
+                new net.minecraft.world.phys.AABB(scene.floor()).inflate(8),
+                entity -> entity.getType().getDescriptionId().endsWith(".arrow"));
+        check(arrows.size() == 1, "no arrow was shot");
+        arrows.forEach(net.minecraft.world.entity.Entity::discard);
+        far.discard();
+        worker.setJob(JobType.KNIGHT);
+        check(worker.getMaxHealth() == 30 && worker.getArmorValue() == 8, "a knight is no tougher");
+        worker.setJob(JobType.FARMER);
+        check(worker.skillLevel() == 0 && worker.getMaxHealth() == 20, "another branch kept the guard's strength");
     }
 
     static void meals(GameTestHelper helper) {

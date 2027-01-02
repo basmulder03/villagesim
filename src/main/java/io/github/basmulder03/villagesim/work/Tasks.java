@@ -3,7 +3,9 @@ package io.github.basmulder03.villagesim.work;
 import io.github.basmulder03.villagesim.VillageSim;
 import io.github.basmulder03.villagesim.building.Building;
 import io.github.basmulder03.villagesim.building.BuildingType;
+import io.github.basmulder03.villagesim.job.Activity;
 import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.job.Profession;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.village.Economy;
 import io.github.basmulder03.villagesim.village.Village;
@@ -25,6 +27,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+//? if >=26.1 {
+/*import net.minecraft.world.entity.projectile.arrow.Arrow;
+*///?} else {
+import net.minecraft.world.entity.projectile.Arrow;
+//?}
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
@@ -39,6 +48,8 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
 /** What there is to do for each job, within the village the villager stands in. Server side. */
@@ -49,6 +60,9 @@ public final class Tasks {
     /** Items lying this long are nobody's any more; younger ones may be a player's. */
     private static final int ABANDONED_TICKS = 600;
     private static final int XP = 10;
+    /** Closer than this, an archer fights hand to hand. */
+    private static final double TOO_CLOSE = 3;
+    private static final List<Activity> OFF_DUTY = List.of(Activity.EAT, Activity.SHOP);
 
     /** What villagers eat. */
     public static final TagKey<Item> MEALS = TagKey.create(Registries.ITEM,
@@ -78,45 +92,40 @@ public final class Tasks {
         if (villager.isMerchant()) {
             return Trade.visit(villager, level, here, unreachable);
         }
-        JobType duty = onDuty ? villager.job().orElse(null) : null;
-        // An enemy comes before a meal.
-        Optional<Task> fight = duty == JobType.GUARD ? fight(villager, level, here) : Optional.empty();
-        if (fight.isPresent()) {
-            return fight;
-        }
-        if (villager.isHungry() && duty != JobType.COURIER && !courierOnDuty(level, here)) {
-            Optional<Task> meal = fetchOwnMeal(villager, level, storage(level, here), unreachable);
-            if (meal.isPresent()) {
-                return meal;
-            }
-        }
-        if (duty == null) {
-            return Market.shop(villager, level, here, unreachable);
-        }
-        if (duty == JobType.GUARD) {
-            return Optional.empty();
-        }
-        // Nothing is gathered with nowhere to put it.
+        Profession job = onDuty ? villager.job().flatMap(Profession::of).orElse(null) : null;
         List<BlockPos> storage = storage(level, here).stream().filter(pos -> !unreachable.contains(pos)).toList();
-        if (duty == JobType.COURIER) {
-            Optional<Task> meal = serve(villager, level, here, storage);
-            if (meal.isPresent()) {
-                return meal;
+        // The most urgent activity that has something to do wins.
+        for (Activity activity : job == null ? OFF_DUTY : job.plan()) {
+            if (activity.needsStorage() && (storage.isEmpty() || !hasFreeSlot(villager.getInventory()))) {
+                continue;
+            }
+            Optional<Task> task = switch (activity) {
+                case FIGHT -> fight(villager, level, here);
+                case SHOOT -> shoot(villager, level, here);
+                case PATROL -> patrol(villager, level, here, unreachable);
+                case EQUIP -> Tools.equip(villager, level, storage);
+                case EAT -> eat(villager, level, here, storage, unreachable);
+                case SHOP -> Market.shop(villager, level, here, unreachable);
+                case SERVE -> serve(villager, level, here, storage);
+                case HARVEST -> harvest(villager, level, here, unreachable);
+                case CHOP -> chop(villager, level, here, unreachable);
+                case COLLECT -> collect(villager, level, here, unreachable);
+                case COOK -> cook(villager, level, storage);
+                case BUILD -> Builds.next(villager, level, here, storage, unreachable);
+                case MINE -> Builds.mine(villager, level, here, storage, unreachable);
+            };
+            if (task.isPresent()) {
+                return task;
             }
         }
-        Optional<Task> work = Optional.empty();
-        if (!storage.isEmpty() && hasFreeSlot(villager.getInventory())) {
-            work = switch (duty) {
-                case FARMER -> harvest(villager, level, here, unreachable);
-                case LUMBERJACK -> chop(villager, level, here, unreachable);
-                case COURIER -> collect(villager, level, here, unreachable);
-                case COOK -> cook(villager, level, storage);
-                case BUILDER -> Builds.next(villager, level, here, storage, unreachable);
-                case MINER -> Builds.mine(villager, level, here, storage, unreachable);
-                case GUARD -> Optional.empty();
-            };
-        }
-        return work.or(() -> deposit(villager, level, storage));
+        return job == null ? Optional.empty() : deposit(villager, level, storage);
+    }
+
+    /** A hungry villager goes to the storage itself, unless a courier is around to bring the meal. */
+    private static Optional<Task> eat(VillagerEntity villager, ServerLevel level, Village village,
+            List<BlockPos> storage, Set<BlockPos> unreachable) {
+        return villager.isHungry() && !courierOnDuty(level, village)
+                ? fetchOwnMeal(villager, level, storage, unreachable) : Optional.empty();
     }
 
     private static boolean courierOnDuty(ServerLevel level, Village village) {
@@ -124,7 +133,6 @@ public final class Tasks {
                 .anyMatch(v -> v.job().orElse(null) == JobType.COURIER && WorkGoal.onDuty(v));
     }
 
-    /** With no courier around, a hungry villager goes to the storage itself. */
     private static Optional<Task> fetchOwnMeal(VillagerEntity villager, ServerLevel level, List<BlockPos> storage,
             Set<BlockPos> unreachable) {
         return nearest(villager, storage.stream()
@@ -155,7 +163,7 @@ public final class Tasks {
                             to.eat(carried.removeItem(held, 1));
                             Economy.buyMeal(to);
                             courier.addExperience(XP);
-                        }));
+                        }).watching(to));
             }
         }
         if (!hasFreeSlot(carried)) {
@@ -244,6 +252,7 @@ public final class Tasks {
                     level.setBlockAndUpdate(pos, crop.getStateForAge(0));
                     Offline.gathered(villager, drops);
                     keep(villager, drops);
+                    Tools.use(villager);
                     villager.addExperience(XP);
                 }));
     }
@@ -264,6 +273,7 @@ public final class Tasks {
                         Offline.gathered(villager, felled);
                         keep(villager, felled);
                         level.destroyBlock(part, false, villager);
+                        Tools.use(villager);
                     }
                     replant(level, pos, log);
                     villager.addExperience(XP);
@@ -374,11 +384,15 @@ public final class Tasks {
     }
 
     /** Creepers are left alone, like iron golems do: a fight next to one damages the village. */
-    private static Optional<Task> fight(VillagerEntity villager, ServerLevel level, Village village) {
+    private static Optional<Monster> enemy(VillagerEntity villager, ServerLevel level, Village village) {
         return level.getEntitiesOfClass(Monster.class, villager.getBoundingBox().inflate(RADIUS, HEIGHT, RADIUS),
                         monster -> monster.isAlive() && !(monster instanceof Creeper)
                                 && village.claims(monster.blockPosition()) && villager.hasLineOfSight(monster))
-                .stream().min(Comparator.comparingDouble(villager::distanceToSqr))
+                .stream().min(Comparator.comparingDouble(villager::distanceToSqr));
+    }
+
+    private static Optional<Task> fight(VillagerEntity villager, ServerLevel level, Village village) {
+        return enemy(villager, level, village)
                 .map(monster -> new Task("fight", monster::blockPosition, VillagerAction.FIGHT, 15,
                         monster::isAlive, () -> {
                             //? if >=26.1 {
@@ -386,8 +400,61 @@ public final class Tasks {
                             *///?} else {
                             villager.doHurtTarget(monster);
                             //?}
+                            Tools.use(villager);
                             villager.addExperience(XP / 2);
-                        }));
+                        }).watching(monster));
+    }
+
+    /** Only from a distance and with nobody of the village in the way; otherwise the next activity takes over. */
+    private static Optional<Task> shoot(VillagerEntity villager, ServerLevel level, Village village) {
+        return enemy(villager, level, village)
+                .filter(monster -> !villager.tool().isEmpty() && clearShot(villager, level, monster))
+                .map(monster -> new Task("shoot", monster::blockPosition, VillagerAction.SHOOT, 30,
+                        () -> monster.isAlive() && villager.hasLineOfSight(monster)
+                                && clearShot(villager, level, monster),
+                        () -> {
+                            if (villager.tool().isEmpty()) {
+                                return;
+                            }
+                            // shortcut: arrows are free; ask for them from storage once fletching exists.
+                            Arrow arrow = new Arrow(level, villager, new ItemStack(Items.ARROW), villager.tool());
+                            double x = monster.getX() - villager.getX();
+                            double z = monster.getZ() - villager.getZ();
+                            // Aimed a little high, to make up for the drop.
+                            arrow.shoot(x, monster.getY(0.33) - arrow.getY() + Math.sqrt(x * x + z * z) * 0.2, z,
+                                    1.6F, 6F / (1 + villager.skillLevel() * 0.25F));
+                            level.addFreshEntity(arrow);
+                            Tools.use(villager);
+                            villager.addExperience(XP / 2);
+                        }).watching(monster, RADIUS));
+    }
+
+    private static boolean clearShot(VillagerEntity villager, ServerLevel level, Monster monster) {
+        if (villager.distanceToSqr(monster) <= TOO_CLOSE * TOO_CLOSE) {
+            return false;
+        }
+        Vec3 from = villager.getEyePosition();
+        Vec3 to = monster.getEyePosition();
+        return level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(1),
+                other -> other != villager && (other instanceof VillagerEntity || other instanceof Player)
+                        && other.getBoundingBox().inflate(0.5).clip(from, to).isPresent()).isEmpty();
+    }
+
+    /** With no enemy in sight, walks from building to building and looks around. */
+    private static Optional<Task> patrol(VillagerEntity villager, ServerLevel level, Village village,
+            Set<BlockPos> unreachable) {
+        List<BlockPos> posts = village.buildings().stream().map(Building::token)
+                .filter(pos -> level.isLoaded(pos) && !unreachable.contains(pos)
+                        && pos.distSqr(villager.blockPosition()) > 16)
+                .toList();
+        if (posts.isEmpty()) {
+            return Optional.empty();
+        }
+        BlockPos post = posts.get(villager.getRandom().nextInt(posts.size()));
+        return Optional.of(new Task("patrol", () -> post, VillagerAction.IDLE, 60,
+                // The patrol breaks off as soon as there is someone to fight.
+                () -> villager.tickCount % 10 != 0 || enemy(villager, level, village).isEmpty(), () -> {
+                }));
     }
 
     /** The nearest matching block around the villager that the village claims. */

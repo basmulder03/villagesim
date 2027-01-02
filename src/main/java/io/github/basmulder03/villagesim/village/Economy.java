@@ -1,6 +1,6 @@
 package io.github.basmulder03.villagesim.village;
 
-import io.github.basmulder03.villagesim.job.JobDefinition;
+import io.github.basmulder03.villagesim.job.Profession;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +19,7 @@ public final class Economy {
      * goes; the rest stays owed. A villager with a home then pays rent. False if there is no village to pay it.
      */
     public static boolean paySalary(VillagerEntity villager) {
-        JobDefinition job = villager.job().map(type -> JobDefinition.DATA.all().get(type.id())).orElse(null);
+        Profession job = villager.job().flatMap(Profession::of).orElse(null);
         ServerLevel level = (ServerLevel) villager.level();
         if (job == null || VillageStore.at(level, villager.blockPosition()).isEmpty()) {
             return false;

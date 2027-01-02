@@ -100,7 +100,8 @@ final class BuildCommands {
                 .filter(site -> site.done() && Blueprint.DATA.all().containsKey(site.blueprint())
                         && site.level() < Blueprint.DATA.all().get(site.blueprint()).levels().size()
                         && site.origin().closerThan(BlockPos.containing(source.getPosition()), UPGRADE_RANGE))
-                .min(Comparator.comparingDouble(site -> site.origin().distSqr(BlockPos.containing(source.getPosition()))));
+                .min(Comparator.comparingDouble(
+                        site -> site.origin().distSqr(BlockPos.containing(source.getPosition()))));
         if (nearest.isEmpty()) {
             return fail(source, "message.villagesim.build_nothing");
         }

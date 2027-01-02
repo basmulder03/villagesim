@@ -3,7 +3,7 @@ package io.github.basmulder03.villagesim.gametest;
 //? if >=26.1 {
 /*import net.minecraft.world.item.DyeColor;
 *///?}
-import io.github.basmulder03.villagesim.job.JobDefinition;
+import io.github.basmulder03.villagesim.job.Profession;
 import io.github.basmulder03.villagesim.job.JobService;
 import io.github.basmulder03.villagesim.job.JobType;
 import java.util.Objects;
@@ -282,7 +282,7 @@ final class VillageTests {
         check("straw".equals(villager.outfit().pieces().get(Slot.HAT)), "a farmer has no straw hat");
         check(Objects.equals(face, villager.outfit().pieces().get(Slot.SKIN)), "the face changed with the job");
         for (JobType job : JobType.values()) {
-            check(JobDefinition.DATA.all().containsKey(job.id()), "a job definition did not load");
+            check(Profession.of(job).isPresent(), "a job definition did not load");
             check(hasRecipe(level, job.id() + "_token"), "a profession token recipe did not load");
         }
         villager.discard();

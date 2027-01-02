@@ -13,9 +13,10 @@ import net.minecraft.nbt.NbtOps;
 /** The saved form of a village. Add a migration step here whenever the layout changes. */
 public final class VillageFormat {
     /**
-     * Schema 10 added the gathering history. Schema 9 added loans. Schema 8 added reputation. Schema 7 added recently sold lots. Schema 6 added building sites. Schema 5 added keep amounts. Schema 4 added the treasury and its log. Schema 3
-     * added buildings. Schema 2 added ownership and claimed chunks. Version 1 villages get the old starting claim of
-     * radius 2.
+     * Schema 10 added the gathering history. Schema 9 added loans. Schema 8 added reputation. Schema 7 added recently
+     * sold lots. Schema 6 added building sites. Schema 5 added keep amounts. Schema 4 added the treasury and its log.
+     * Schema 3 added buildings. Schema 2 added ownership and claimed chunks. Version 1 villages get the old starting
+     * claim of radius 2.
      */
     public static final Migrations MIGRATIONS = new Migrations(List.of(
             VillageFormat::addOwnershipAndClaim, VillageFormat::addBuildings, VillageFormat::addTreasury,
@@ -29,8 +30,8 @@ public final class VillageFormat {
     private static CompoundTag addOwnershipAndClaim(CompoundTag tag) {
         BlockPos center = BlockPos.CODEC.fieldOf("center").codec().parse(NbtOps.INSTANCE, tag).getOrThrow();
         tag.put("members", new ListTag());
-        tag.put("chunks", Codec.LONG.listOf().encodeStart(NbtOps.INSTANCE, List.copyOf(Claims.around(center, center, 2)))
-                .getOrThrow());
+        tag.put("chunks", Codec.LONG.listOf()
+                .encodeStart(NbtOps.INSTANCE, List.copyOf(Claims.around(center, center, 2))).getOrThrow());
         return tag;
     }
 

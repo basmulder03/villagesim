@@ -143,6 +143,27 @@ def watch(face, metal, strap):
     return ring("left_arm", 23, 3, strap) + dial
 
 
+# ---- gear on the body: x +-16, shoulders at y=-48, hips at y=0, chest at z=-12, back at z=12
+def quiver():
+    """A leather tube slung across the back, arrows standing over the right shoulder."""
+    boxes = [[4 - 2 * i, -12 - 5 * i, 12, 9, 5, 6, "leather"] for i in range(8)]
+    boxes += [[-10, -49, 12, 9, 2, 7, "gold"], [4, -8, 12, 9, 2, 7, "gold"]]
+    for x, top in ((-9, -62), (-6, -65), (-3, -61)):  # shafts behind the head, with fletching
+        boxes += [[x, top, 17, 1, 16, 1, "tortoise"], [x - 1, top - 2, 17, 3, 6, 1, "pearl"],
+                  [x, top - 3, 17, 1, 2, 1, "red"]]
+    boxes += [[-12 + 3 * i, -47 + 5 * i, -13, 4, 5, 1, "leather"] for i in range(8)]  # strap over the chest
+    return boxes
+
+
+def scabbard():
+    """An empty sheath at the left hip, trailing back past the arm, on a belt."""
+    boxes = [[18, -10 + 3 * i, -4 + 4 * i, 3, 6, 6, "leather"] for i in range(8)]
+    boxes += [[17, -11, -5, 5, 3, 8, "gold"], [17, 13, 25, 5, 5, 5, "silver"]]
+    boxes += [[-17, -8, -13, 34, 3, 1, "black"], [-17, -8, 12, 34, 3, 1, "black"],
+              [-17, -8, -12, 1, 3, 24, "black"], [16, -8, -12, 2, 3, 24, "black"], [-3, -9, -14, 6, 5, 1, "gold"]]
+    return boxes
+
+
 def catalogue():
     """(slot, name, sex or None, part of the model it hangs from, boxes)"""
     for lens, material in [("square", "black"), ("square", "tortoise"), ("round", "gold"), ("round", "silver"),
@@ -165,3 +186,5 @@ def catalogue():
     for face, metal, strap in [("round", "gold", "leather"), ("round", "silver", "black"), ("square", "silver", "leather"),
                                ("square", "gold", "black")]:
         yield "wrist", f"watch_{face}_{metal}", None, "left_arm", watch(face, metal, strap)
+    yield "gear", "quiver", None, "body", quiver()
+    yield "gear", "scabbard", None, "body", scabbard()

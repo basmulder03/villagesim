@@ -1,6 +1,6 @@
 package io.github.basmulder03.villagesim.work;
 
-import io.github.basmulder03.villagesim.job.JobDefinition;
+import io.github.basmulder03.villagesim.job.Profession;
 import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
@@ -12,17 +12,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** During work hours: fetch a task, walk there, do it. */
 public final class WorkGoal extends Goal {
-    private static final double REACH_SQR = 2.5 * 2.5;
     private static final int GIVE_UP_TICKS = 300;
     private static final int SEARCH_TICKS = 40;
     private static final int FORGET_UNREACHABLE_TICKS = 1200;
@@ -68,14 +63,14 @@ public final class WorkGoal extends Goal {
             return false;
         }
         // A guard cannot take two seconds to notice an enemy.
-        boolean guard = villager.job().orElse(null) == JobType.GUARD;
+        boolean guard = villager.job().map(job -> job.is(JobType.GUARD)).orElse(false);
         wait = reducedTickDelay(guard ? SEARCH_TICKS / 4 : SEARCH_TICKS);
         if (villager.tickCount % FORGET_UNREACHABLE_TICKS < SEARCH_TICKS) {
             unreachable.clear();
         }
         boolean onDuty = onDuty(villager);
         if (villager.job().isPresent()) {
-            hold(onDuty ? tool(JobDefinition.DATA.all().get(villager.job().get().id())) : ItemStack.EMPTY);
+            Tools.hold(villager, onDuty ? Profession.of(villager.job().get()).orElse(null) : null);
         }
         task = Tasks.find(villager, unreachable, onDuty).orElse(null);
         return task != null;
@@ -86,9 +81,9 @@ public final class WorkGoal extends Goal {
         if (villager.isBaby() || villager.job().isEmpty()) {
             return false;
         }
-        JobDefinition definition = JobDefinition.DATA.all().get(villager.job().get().id());
-        return definition != null && definition.worksAt(time((ServerLevel) villager.level()))
-                && !(definition.strikes() && villager.owed() > 0);
+        long time = time((ServerLevel) villager.level());
+        return Profession.of(villager.job().get())
+                .filter(job -> job.worksAt(time) && !(job.strikes() && villager.owed() > 0)).isPresent();
     }
 
     @Override
@@ -116,18 +111,27 @@ public final class WorkGoal extends Goal {
         }
         BlockPos at = task.at().get();
         Vec3 center = Vec3.atCenterOf(at);
-        villager.getLookControl().setLookAt(center.x, center.y, center.z);
+        // Idle work such as a patrol keeps the head level.
+        if (task.action() != VillagerAction.IDLE) {
+            Vec3 look = task.lookAt();
+            villager.getLookControl().setLookAt(look.x, look.y, look.z);
+        }
         if (left > 0) {
             if (--left == 0) {
+                // A meal may have taken the tool's place in the hand meanwhile.
+                if (onDuty(villager)) {
+                    Tools.hold(villager, villager.job().flatMap(Profession::of).orElse(null));
+                }
                 task.finish().run();
                 // The next blow follows at once; other work starts after a short breather.
-                wait = task.action() == VillagerAction.FIGHT ? 0 : 5;
+                wait = task.action() == VillagerAction.FIGHT || task.action() == VillagerAction.SHOOT ? 0 : 5;
                 task = null;
             }
-        } else if (villager.position().distanceToSqr(center) <= REACH_SQR) {
+        } else if (villager.position().distanceToSqr(center) <= task.reach() * task.reach()) {
             villager.getNavigation().stop();
             // Who is owed salary drags their feet.
-            left = Math.max(5, task.ticks() * 10 / (10 + villager.skillLevel())) * (villager.owed() > 0 ? 2 : 1);
+            left = (int) Math.max(5, task.ticks() * Tools.slowness(villager) * 10 / (10 + villager.skillLevel()))
+                    * (villager.owed() > 0 ? 2 : 1);
             villager.perform(task.action(), left);
         } else if (++walked > GIVE_UP_TICKS) {
             unreachable.add(at);
@@ -160,23 +164,9 @@ public final class WorkGoal extends Goal {
         task = null;
         villager.getNavigation().stop();
         VillagerAction action = villager.action();
-        if (action == VillagerAction.WORK || action == VillagerAction.CARRY || action == VillagerAction.FIGHT) {
+        if (action == VillagerAction.WORK || action == VillagerAction.CARRY || action == VillagerAction.FIGHT
+                || action == VillagerAction.SHOOT) {
             villager.perform(VillagerAction.IDLE, 0);
         }
-    }
-
-    private void hold(ItemStack stack) {
-        if (!ItemStack.isSameItem(villager.getMainHandItem(), stack)) {
-            villager.setItemSlot(EquipmentSlot.MAINHAND, stack);
-        }
-    }
-
-    private static ItemStack tool(JobDefinition definition) {
-        ResourceLocation id = ResourceLocation.parse(definition.tool());
-        //? if >=26.1 {
-        /*return new ItemStack(BuiltInRegistries.ITEM.getValue(id));
-        *///?} else {
-        return new ItemStack(BuiltInRegistries.ITEM.get(id));
-        //?}
     }
 }

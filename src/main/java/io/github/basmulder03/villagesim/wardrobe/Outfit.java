@@ -15,7 +15,14 @@ public record Outfit(Map<Slot, String> pieces) {
         pieces = Collections.unmodifiableMap(copy);
     }
 
-    /** Changes clothes: legs, shoes, top and hat come from the other outfit; face, hair and glasses stay. */
+    public Outfit with(Slot slot, String piece) {
+        EnumMap<Slot, String> worn = new EnumMap<>(Slot.class);
+        worn.putAll(pieces);
+        worn.put(slot, piece);
+        return new Outfit(worn);
+    }
+
+    /** Changes clothes: legs, shoes, top, hat and gear come from the other outfit; face, hair and glasses stay. */
     public Outfit wearing(Outfit clothes) {
         EnumMap<Slot, String> worn = new EnumMap<>(Slot.class);
         pieces.forEach((slot, piece) -> {

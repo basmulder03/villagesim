@@ -1,6 +1,6 @@
 package io.github.basmulder03.villagesim.debug;
 
-import io.github.basmulder03.villagesim.job.JobDefinition;
+import io.github.basmulder03.villagesim.job.Profession;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
 import io.github.basmulder03.villagesim.work.Task;
 import io.github.basmulder03.villagesim.work.WorkGoal;
@@ -21,11 +21,14 @@ public final class VillagerLayer {
 
     private static String job(ServerLevel level, VillagerEntity villager) {
         return villager.job().map(job -> {
-            JobDefinition definition = JobDefinition.DATA.all().get(job.id());
-            return " | %s L%d, %dc%s, %s".formatted(job.id(), villager.skillLevel(), villager.coins(),
+            Profession profession = Profession.of(job).orElse(null);
+            var tool = villager.tool();
+            String held = tool.isEmpty() ? "" : " | %s %d/%d".formatted(tool.getHoverName().getString(),
+                    tool.getMaxDamage() - tool.getDamageValue(), tool.getMaxDamage());
+            return " | %s L%d, %dc%s, %s%s".formatted(job.path(), villager.skillLevel(), villager.coins(),
                     villager.owed() > 0 ? " owed " + villager.owed() : "",
-                    definition != null && definition.worksAt(WorkGoal.time(level))
-                            ? villager.task().map(Task::name).orElse("no task") : "off");
+                    profession != null && profession.worksAt(WorkGoal.time(level))
+                            ? villager.task().map(Task::name).orElse("no task") : "off", held);
         }).orElse("");
     }
 

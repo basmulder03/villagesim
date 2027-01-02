@@ -3,7 +3,6 @@ package io.github.basmulder03.villagesim.work;
 import io.github.basmulder03.villagesim.VillageSim;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.village.Site;
-import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
 import java.util.ArrayList;
@@ -152,6 +151,7 @@ public final class Mining {
         BlockState state = level.getBlockState(pos);
         List<ItemStack> drops = Block.getDrops(state, level, pos, null, miner, new ItemStack(Items.IRON_PICKAXE));
         level.destroyBlock(pos, false, miner);
+        Tools.use(miner);
         Offline.gathered(miner, drops);
         for (ItemStack drop : Made.mark(drops)) {
             ItemStack left = miner.getInventory().addItem(drop);

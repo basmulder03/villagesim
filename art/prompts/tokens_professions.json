@@ -1,0 +1,11 @@
+{
+ "farmer_token": {"subject": "a golden wheat sheaf and a hoe", "face": [70, 130, 60]},
+ "lumberjack_token": {"subject": "a steel axe chopped into a tree stump", "face": [45, 95, 75]},
+ "cook_token": {"subject": "a tall white chef hat", "face": [175, 60, 50]},
+ "courier_token": {"subject": "a brown leather backpack with straps", "face": [70, 140, 150]},
+ "guard_token": {"subject": "a heater shield with a silver boss", "face": [60, 90, 170]},
+ "builder_token": {"subject": "a builder's hammer and a red brick", "face": [200, 180, 140]},
+ "miner_token": {"subject": "an iron pickaxe and a lump of gold ore", "face": [100, 100, 105]},
+ "knight_token": {"subject": "a steel knight helmet with a red plume", "face": [40, 55, 110]},
+ "archer_token": {"subject": "a round archery target with an arrow in the bullseye", "face": [50, 100, 55]}
+}

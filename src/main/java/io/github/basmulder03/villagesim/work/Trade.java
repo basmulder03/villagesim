@@ -1,7 +1,6 @@
 package io.github.basmulder03.villagesim.work;
 
 import io.github.basmulder03.villagesim.building.BuildingType;
-import io.github.basmulder03.villagesim.building.BuildingType;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.village.TradeOffer;

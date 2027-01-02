@@ -1,1 +1,1 @@
-{"work_start": 500, "work_end": 11500, "tool": "minecraft:iron_pickaxe", "wardrobe": "miner", "salary": 12}
+{"work_start": 500, "work_end": 11500, "tool": "#minecraft:pickaxes", "wardrobe": "miner", "salary": 12, "activities": {"mine": 10}}
