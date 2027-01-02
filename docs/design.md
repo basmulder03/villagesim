@@ -22,7 +22,7 @@ A NeoForge mod that replaces vanilla villagers with working villagers who run th
 
 ### Jobs (TekTopia)
 
-Profession tokens assign jobs, and villagers level up by working. Professions form a tree: a specialty (guard → knight, archer) does what its parent does unless it says otherwise. Villagers work with real tools from storage, including modded ones, which wear out; higher skill handles better tools. Structure tokens turn a player-built room into a town hall, home, workshop or storage: the token hangs on the wall beside the room's door (no item frame), and the mod checks the requirements of that type.
+Profession tokens assign jobs, and villagers level up by working. Professions form a tree: a specialty (guard → knight, archer) does what its parent does unless it says otherwise. Villagers work with real tools from storage, including modded ones, which wear out; higher skill handles better tools. They make wooden tools themselves; a blacksmith forges better ones. Arrows are used up. Structure tokens turn a player-built room into a town hall, home, workshop or storage: the token hangs on the wall beside the room's door (no item frame), and the mod checks the requirements of that type.
 
 ### Building
 

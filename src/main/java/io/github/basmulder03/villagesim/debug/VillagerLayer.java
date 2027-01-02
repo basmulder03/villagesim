@@ -25,6 +25,9 @@ public final class VillagerLayer {
             var tool = villager.tool();
             String held = tool.isEmpty() ? "" : " | %s %d/%d".formatted(tool.getHoverName().getString(),
                     tool.getMaxDamage() - tool.getDamageValue(), tool.getMaxDamage());
+            if (!villager.ammo().isEmpty()) {
+                held += ", " + villager.ammo().getCount() + " arrows";
+            }
             return " | %s L%d, %dc%s, %s%s".formatted(job.path(), villager.skillLevel(), villager.coins(),
                     villager.owed() > 0 ? " owed " + villager.owed() : "",
                     profession != null && profession.worksAt(WorkGoal.time(level))

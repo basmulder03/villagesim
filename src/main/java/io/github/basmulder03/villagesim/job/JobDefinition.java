@@ -12,7 +12,8 @@ import java.util.Optional;
  * @param activities priority by activity, higher first; 0 takes away one the parent has
  */
 public record JobDefinition(Optional<Integer> workStart, Optional<Integer> workEnd, Optional<String> tool,
-        Optional<String> wardrobe, Optional<String> gear, Optional<Integer> salary, Optional<Boolean> strikes,
+        Optional<String> wardrobe, Optional<String> gear,
+        Optional<String> ammo, Optional<Integer> salary, Optional<Boolean> strikes,
         Optional<Integer> health, Optional<Integer> damage, Optional<Integer> armor,
         Map<Activity, Integer> activities) {
     private static final Codec<Integer> TIME = Codec.intRange(0, Profession.DAY_TICKS - 1);
@@ -23,6 +24,7 @@ public record JobDefinition(Optional<Integer> workStart, Optional<Integer> workE
             Codec.STRING.optionalFieldOf("tool").forGetter(JobDefinition::tool),
             Codec.STRING.optionalFieldOf("wardrobe").forGetter(JobDefinition::wardrobe),
             Codec.STRING.optionalFieldOf("gear").forGetter(JobDefinition::gear),
+            Codec.STRING.optionalFieldOf("ammo").forGetter(JobDefinition::ammo),
             Codec.intRange(0, 10000).optionalFieldOf("salary").forGetter(JobDefinition::salary),
             Codec.BOOL.optionalFieldOf("strikes").forGetter(JobDefinition::strikes),
             Codec.intRange(1, 1024).optionalFieldOf("health").forGetter(JobDefinition::health),

@@ -148,9 +148,12 @@ def quiver():
     """A leather tube slung across the back, arrows standing over the right shoulder."""
     boxes = [[4 - 2 * i, -12 - 5 * i, 12, 9, 5, 6, "leather"] for i in range(8)]
     boxes += [[-10, -49, 12, 9, 2, 7, "gold"], [4, -8, 12, 9, 2, 7, "gold"]]
-    for x, top in ((-9, -62), (-6, -65), (-3, -61)):  # shafts behind the head, with fletching
-        boxes += [[x, top, 17, 1, 16, 1, "tortoise"], [x - 1, top - 2, 17, 3, 6, 1, "pearl"],
-                  [x, top - 3, 17, 1, 2, 1, "red"]]
+    # Shafts lean along the quiver, 2 across for 5 up, so a hand over the shoulder reaches them.
+    for x, steps in ((-10, 7), (-7, 8), (-4, 6)):
+        boxes += [[x - 6 * i // 5, -50 - 3 * i, 17, 1, 3, 1, "tortoise"] for i in range(steps)]
+        tip = x - 6 * steps // 5
+        boxes += [[tip - 1 + i, -50 - 3 * steps - 3 * i + 3, 17, 3, 3, 1, "pearl"] for i in (1, 0)]
+        boxes += [[tip - 2, -53 - 3 * steps, 17, 1, 3, 1, "red"]]
     boxes += [[-12 + 3 * i, -47 + 5 * i, -13, 4, 5, 1, "leather"] for i in range(8)]  # strap over the chest
     return boxes
 

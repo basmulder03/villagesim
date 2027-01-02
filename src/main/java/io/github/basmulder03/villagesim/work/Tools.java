@@ -1,10 +1,13 @@
 package io.github.basmulder03.villagesim.work;
 
 import io.github.basmulder03.villagesim.job.Profession;
+import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -15,11 +18,12 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 
 /**
- * The real tools villagers take from storage, use and wear out. A job file names them by item tag
+ * The real tools and arrows villagers take from storage or make, and use up. A job file names them by item tag
  * ({@code #minecraft:hoes}), so a mod's tools work too; a plain item id is a prop that is only shown.
  */
 public final class Tools {
@@ -31,6 +35,10 @@ public final class Tools {
     private static final int SKILLED_LEVEL = 3;
     private static final int SKILLED_LIMIT = 1600;
     private static final int MASTER_LEVEL = 6;
+
+    private static final int QUIVER = 16;
+    private static final int CRAFT_TICKS = 60;
+    private static final int FORGE_XP = 25;
 
     private Tools() {
     }
@@ -94,12 +102,27 @@ public final class Tools {
         return speed > 1 ? 12 / (6 + speed) : 1;
     }
 
-    /** Fetches a tool from storage, or swaps for a better one the villager can handle, leaving the old one there. */
+    /**
+     * Sees to what the job needs: a better tool from storage, else a wooden one of its own making, and arrows for who
+     * shoots.
+     */
     static Optional<Task> equip(VillagerEntity villager, ServerLevel level, List<BlockPos> storage) {
-        TagKey<Item> tag = villager.job().flatMap(Profession::of).flatMap(Tools::wanted).orElse(null);
-        if (tag == null) {
+        Profession job = villager.job().flatMap(Profession::of).orElse(null);
+        if (job == null || storage.isEmpty()) {
             return Optional.empty();
         }
+        return wanted(job).flatMap(tag -> fetch(villager, level, storage, tag)
+                        .or(() -> villager.tool().isEmpty() ? make(villager, level, storage, tag, made -> {
+                            villager.setTool(made);
+                            hold(villager, job);
+                        }) : Optional.empty()))
+                .or(() -> job.ammo().map(Crafting::tag).filter(tag -> villager.ammo().isEmpty())
+                        .flatMap(tag -> restock(villager, level, storage, tag)
+                                .or(() -> make(villager, level, storage, tag, villager::setAmmo))));
+    }
+
+    private static Optional<Task> fetch(VillagerEntity villager, ServerLevel level, List<BlockPos> storage,
+            TagKey<Item> tag) {
         return storage.stream().filter(pos -> better(level, pos, tag, villager) >= 0)
                 .findFirst()
                 .map(pos -> new Task("equip", () -> pos, VillagerAction.WORK, 20,
@@ -113,6 +136,76 @@ public final class Tools {
                             }
                             hold(villager, villager.job().flatMap(Profession::of).orElse(null));
                         }));
+    }
+
+    private static Optional<Task> restock(VillagerEntity villager, ServerLevel level, List<BlockPos> storage,
+            TagKey<Item> tag) {
+        return storage.stream().filter(pos -> slot(level, pos, tag) >= 0).findFirst()
+                .map(pos -> new Task("fetch arrows", () -> pos, VillagerAction.WORK, 20,
+                        () -> slot(level, pos, tag) >= 0 && villager.ammo().isEmpty(), () -> villager.setAmmo(
+                                Tasks.chest(level, pos).removeItem(slot(level, pos, tag), QUIVER))));
+    }
+
+    private static int slot(ServerLevel level, BlockPos pos, TagKey<Item> tag) {
+        Container chest = Tasks.chest(level, pos);
+        for (int slot = 0; chest != null && slot < chest.getContainerSize(); slot++) {
+            if (chest.getItem(slot).is(tag)) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    /** Something the villager can make for itself, out of what the storage holds. */
+    private static Optional<Task> make(VillagerEntity villager, ServerLevel level, List<BlockPos> storage,
+            TagKey<Item> tag, Consumer<ItemStack> keep) {
+        return ToolRecipe.DATA.all().values().stream()
+                .filter(recipe -> recipe.self() && Crafting.result(recipe).is(tag)
+                        && Crafting.affordable(level, storage, recipe))
+                .findFirst()
+                .map(recipe -> new Task("craft", () -> storage.getFirst(), VillagerAction.WORK, CRAFT_TICKS,
+                        () -> Crafting.affordable(level, storage, recipe), () -> {
+                            Crafting.pay(level, storage, recipe);
+                            keep.accept(Crafting.result(recipe));
+                        }));
+    }
+
+    /** A blacksmith forges, for whoever could use it, the best tool that beats what they have. */
+    static Optional<Task> smith(VillagerEntity smith, ServerLevel level, Village village, List<BlockPos> storage) {
+        if (storage.isEmpty()) {
+            return Optional.empty();
+        }
+        for (VillagerEntity worker : Requests.villagers(level, village)) {
+            TagKey<Item> tag = worker.job().flatMap(Profession::of).flatMap(Tools::wanted).orElse(null);
+            // A better one already waiting in storage is enough.
+            if (tag == null || storage.stream().anyMatch(pos -> better(level, pos, tag, worker) >= 0)) {
+                continue;
+            }
+            int carried = worker.tool().isEmpty() ? -1 : worker.tool().getMaxDamage();
+            Optional<ToolRecipe> best = ToolRecipe.DATA.all().values().stream()
+                    .filter(recipe -> {
+                        ItemStack result = Crafting.result(recipe);
+                        return !recipe.self() && recipe.level() <= smith.skillLevel() && result.is(tag)
+                                && allowed(result, worker.skillLevel()) && result.getMaxDamage() > carried
+                                && Crafting.affordable(level, storage, recipe);
+                    })
+                    .max(Comparator.comparingInt(recipe -> Crafting.result(recipe).getMaxDamage()));
+            if (best.isPresent()) {
+                ToolRecipe recipe = best.get();
+                BlockPos at = storage.getFirst();
+                return Optional.of(new Task("forge", () -> at, VillagerAction.WORK, CRAFT_TICKS * 2,
+                        () -> Crafting.affordable(level, storage, recipe), () -> {
+                            Crafting.pay(level, storage, recipe);
+                            ItemStack left = HopperBlockEntity.addItem(null, Tasks.chest(level, at),
+                                    Crafting.result(recipe), null);
+                            if (!left.isEmpty()) {
+                                Block.popResource(level, at.above(), left);
+                            }
+                            smith.addExperience(FORGE_XP);
+                        }));
+            }
+        }
+        return Optional.empty();
     }
 
     /** The slot with the best tool that beats the one carried, or -1. */
@@ -131,9 +224,11 @@ public final class Tools {
         return found;
     }
 
-    /** At work with no tool to work with. */
+    /** At work with no tool, or no arrows, to work with. */
     static boolean lacks(VillagerEntity villager) {
-        return villager.tool().isEmpty() && WorkGoal.onDuty(villager)
-                && villager.job().flatMap(Profession::of).flatMap(Tools::wanted).isPresent();
+        return WorkGoal.onDuty(villager) && villager.job().flatMap(Profession::of)
+                .filter(job -> wanted(job).isPresent() && villager.tool().isEmpty()
+                        || job.ammo().isPresent() && villager.ammo().isEmpty())
+                .isPresent();
     }
 }

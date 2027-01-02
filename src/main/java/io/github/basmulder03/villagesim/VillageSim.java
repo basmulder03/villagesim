@@ -17,6 +17,7 @@ import io.github.basmulder03.villagesim.building.Blueprint;
 import io.github.basmulder03.villagesim.wear.Wear;
 import io.github.basmulder03.villagesim.debug.RequestLayer;
 import io.github.basmulder03.villagesim.work.Requests;
+import io.github.basmulder03.villagesim.work.ToolRecipe;
 import io.github.basmulder03.villagesim.work.Trade;
 import io.github.basmulder03.villagesim.work.Market;
 import io.github.basmulder03.villagesim.work.Offline;
@@ -56,6 +57,7 @@ public final class VillageSim {
         Made.register(modBus);
         NeoForge.EVENT_BUS.addListener(Made::tooltip);
         NeoForge.EVENT_BUS.addListener(JobDefinition.DATA::register);
+        NeoForge.EVENT_BUS.addListener(ToolRecipe.DATA::register);
         NeoForge.EVENT_BUS.addListener(TokenEvents::onPlace);
         NeoForge.EVENT_BUS.addListener(TokenEvents::onBreak);
         NeoForge.EVENT_BUS.addListener(BuildingService::tick);
