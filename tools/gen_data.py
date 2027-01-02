@@ -55,10 +55,9 @@ def item_models(name):
         "model": {"type": "minecraft:model", "model": f"{MOD}:item/{name}"}})
 
 
-def recipe(name, ingredient):
+def recipe(name, ingredient, paper="minecraft:paper"):
     shapeless = {"type": "minecraft:crafting_shapeless", "category": "misc",
                  "result": {"id": f"{MOD}:{name}", "count": 1}}
-    paper = "minecraft:paper"
     old = [{"tag": i[1:]} if i.startswith("#") else {"item": i} for i in (paper, ingredient)]
     write(VERSIONS["1.21.1"], f"data/{MOD}/recipe/{name}.json", shapeless | {"ingredients": old})
     write(VERSIONS["26.3"], f"data/{MOD}/recipe/{name}.json", shapeless | {"ingredients": [paper, ingredient]})
@@ -91,9 +90,51 @@ def token(building, ingredient):
     recipe(name, ingredient)
 
 
+def box(from_, to, texture):
+    return {"from": from_, "to": to,
+            "faces": {side: {"texture": "#" + texture} for side in ("up", "down", "north", "south", "east", "west")}}
+
+
+# furniture -> vanilla textures, boxes facing north, and the two things it is made of
+FURNITURE = {
+    "notice_board": ({"wood": "stripped_oak_log", "board": "oak_planks", "note": "birch_planks"},
+                     [box([2, 0, 7], [4, 15, 9], "wood"), box([12, 0, 7], [14, 15, 9], "wood"),
+                      box([1, 6, 7], [15, 14, 9], "board"), box([3, 8, 6.5], [7, 13, 7], "note"),
+                      box([9, 7, 6.5], [13, 11, 7], "note")], ("minecraft:paper", "#minecraft:planks")),
+    "village_ledger": ({"wood": "dark_oak_planks", "page": "birch_planks", "cover": "spruce_planks"},
+                       [box([3, 0, 3], [13, 2, 13], "wood"), box([6, 2, 6], [10, 10, 10], "wood"),
+                        box([2, 10, 2], [14, 12, 14], "cover"), box([3, 12, 3], [13, 13, 13], "page")],
+                       ("minecraft:book", "#minecraft:planks")),
+    "street_lamp": ({"wood": "dark_oak_log", "glow": "glowstone", "cap": "dark_oak_planks"},
+                    [box([7, 0, 7], [9, 10, 9], "wood"), box([5, 10, 5], [11, 15, 11], "glow"),
+                     box([4, 15, 4], [12, 16, 12], "cap")], ("minecraft:torch", "#minecraft:wooden_fences")),
+    "bench": ({"wood": "spruce_planks", "leg": "stripped_spruce_log"},
+              [box([0, 5, 4], [16, 7, 12], "wood"), box([1, 0, 5], [3, 5, 11], "leg"),
+               box([13, 0, 5], [15, 5, 11], "leg"), box([0, 7, 11], [16, 12, 12], "wood")],
+              ("minecraft:stick", "#minecraft:wooden_slabs"))}
+
+
+def furniture(name, textures, elements, ingredients):
+    textures = {key: f"minecraft:block/{value}" for key, value in textures.items()}
+    write(MAIN, f"assets/{MOD}/models/block/{name}.json", {"parent": "minecraft:block/block",
+        "textures": textures | {"particle": next(iter(textures.values()))}, "elements": elements})
+    write(MAIN, f"assets/{MOD}/blockstates/{name}.json", {"variants": {
+        f"facing={facing}": {"model": f"{MOD}:block/{name}"} | ({"y": turn} if turn else {})
+        for facing, turn in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
+    write(MAIN, f"assets/{MOD}/models/item/{name}.json", {"parent": f"{MOD}:block/{name}"})
+    write(MAIN, f"assets/{MOD}/items/{name}.json", {"model": {"type": "minecraft:model",
+                                                              "model": f"{MOD}:item/{name}"}})
+    write(MAIN, f"data/{MOD}/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{
+        "rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:{name}"}],
+        "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+    recipe(name, ingredients[1], ingredients[0])
+
+
 if __name__ == "__main__":
     for building, ingredient in TOKENS.items():
         token(building, ingredient)
     for job, ingredient in JOBS.items():
         job_token(job, ingredient)
+    for name, piece in FURNITURE.items():
+        furniture(name, *piece)
     print("wrote", len(TOKENS), "structure and", len(JOBS), "profession token(s)")

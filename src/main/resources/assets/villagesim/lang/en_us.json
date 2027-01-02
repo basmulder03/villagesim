@@ -173,5 +173,9 @@
   "item.villagesim.enchanter_token": "Enchanter Token",
   "job.villagesim.enchanter": "Enchanter",
   "block.villagesim.university_token": "University Token",
-  "building.villagesim.university": "University"
+  "building.villagesim.university": "University",
+  "block.villagesim.notice_board": "Notice Board",
+  "block.villagesim.village_ledger": "Village Ledger",
+  "block.villagesim.street_lamp": "Street Lamp",
+  "block.villagesim.bench": "Bench"
 }

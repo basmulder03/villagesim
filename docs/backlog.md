@@ -116,7 +116,7 @@ Release 1 (R1) is a small but complete village: farmer, lumberjack, miner, cook,
 
 - [x] **11.1 As an owner, my village earns skill points for milestones and spends them on perks.**
 - [x] **11.2 As an owner, I can see my village on a map, drawn by a cartographer.**
-- [ ] **11.3 As a builder, I have decorative and functional blocks: notice board, ledger and more.**
+- [x] **11.3 As a builder, I have decorative and functional blocks: notice board, ledger and more.**
 
 ## Release 6, epic E9: community buildings (local only until the owner publishes it)
 
