@@ -10,6 +10,8 @@ public final class ServerConfig {
     public static final ModConfigSpec.IntValue CLAIM_RADIUS;
     public static final ModConfigSpec.BooleanValue WORN_PATHS;
     public static final ModConfigSpec.IntValue MAX_ROOM_SIZE;
+    public static final ModConfigSpec.BooleanValue RAIDS;
+    public static final ModConfigSpec.IntValue RAID_EVERY_DAYS;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -25,6 +27,12 @@ public final class ServerConfig {
         WORN_PATHS = builder
                 .comment("Grass in village claims that is walked a lot wears into paths, which walk faster.")
                 .define("wornPaths", true);
+        RAIDS = builder
+                .comment("Monsters raid loaded villages of three or more villagers. Not on peaceful.")
+                .define("raids", true);
+        RAID_EVERY_DAYS = builder
+                .comment("A raid comes on the night of every such day.")
+                .defineInRange("raidEveryDays", 5, 1, 1000);
         SPEC = builder.build();
     }
 

@@ -6,6 +6,7 @@ import io.github.basmulder03.villagesim.building.BuildingType;
 import io.github.basmulder03.villagesim.job.Activity;
 import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.job.Profession;
+import io.github.basmulder03.villagesim.raid.Raids;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.village.Economy;
 import io.github.basmulder03.villagesim.village.Village;
@@ -62,6 +63,7 @@ public final class Tasks {
     private static final int XP = 10;
     /** Closer than this, an archer fights hand to hand. */
     private static final double TOO_CLOSE = 3;
+    private static final int RAID_RADIUS = 64;
     private static final List<Activity> OFF_DUTY = List.of(Activity.EAT, Activity.SHOP);
 
     /** What villagers eat. */
@@ -383,11 +385,22 @@ public final class Tasks {
         }
     }
 
-    /** Creepers are left alone, like iron golems do: a fight next to one damages the village. */
+    /**
+     * The nearest enemy in sight, or else a raider anywhere in the village. Creepers are left alone, like iron golems
+     * do: a fight next to one damages the village.
+     */
     private static Optional<Monster> enemy(VillagerEntity villager, ServerLevel level, Village village) {
-        return level.getEntitiesOfClass(Monster.class, villager.getBoundingBox().inflate(RADIUS, HEIGHT, RADIUS),
+        return nearestMonster(villager, level, village, villager.getBoundingBox().inflate(RADIUS, HEIGHT, RADIUS),
+                        villager::hasLineOfSight)
+                .or(() -> nearestMonster(villager, level, village,
+                        villager.getBoundingBox().inflate(RAID_RADIUS, RADIUS, RAID_RADIUS), Raids::isRaider));
+    }
+
+    private static Optional<Monster> nearestMonster(VillagerEntity villager, ServerLevel level, Village village,
+            AABB box, Predicate<Monster> wanted) {
+        return level.getEntitiesOfClass(Monster.class, box,
                         monster -> monster.isAlive() && !(monster instanceof Creeper)
-                                && village.claims(monster.blockPosition()) && villager.hasLineOfSight(monster))
+                                && village.claims(monster.blockPosition()) && wanted.test(monster))
                 .stream().min(Comparator.comparingDouble(villager::distanceToSqr));
     }
 
@@ -430,7 +443,7 @@ public final class Tasks {
     }
 
     private static boolean clearShot(VillagerEntity villager, ServerLevel level, Monster monster) {
-        if (villager.distanceToSqr(monster) <= TOO_CLOSE * TOO_CLOSE) {
+        if (villager.distanceToSqr(monster) <= TOO_CLOSE * TOO_CLOSE || !villager.hasLineOfSight(monster)) {
             return false;
         }
         Vec3 from = villager.getEyePosition();
