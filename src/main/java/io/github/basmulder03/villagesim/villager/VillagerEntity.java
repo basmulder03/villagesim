@@ -1,6 +1,8 @@
 package io.github.basmulder03.villagesim.villager;
 
 import io.github.basmulder03.villagesim.command.VillageSimCommand;
+import io.github.basmulder03.villagesim.config.ServerConfig;
+import io.github.basmulder03.villagesim.village.History;
 import io.github.basmulder03.villagesim.item.ProfessionTokenItem;
 import io.github.basmulder03.villagesim.job.Profession;
 import io.github.basmulder03.villagesim.job.JobService;
@@ -97,6 +99,10 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     private int owed;
     /** The token of the home this villager lives in. */
     private BlockPos home;
+    /** Ticks lived since first seen, which is what ageing counts. */
+    private int lived;
+    private java.util.UUID mother;
+    private java.util.UUID father;
     /** Above zero for a travelling merchant: the ticks until it moves on. */
     private int leavesIn;
     private int actionTicksLeft;
@@ -221,6 +227,9 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         if (!level().isClientSide() && leavesIn > 0 && --leavesIn == 0) {
             discard();
         }
+        if (!level().isClientSide() && !isMerchant() && isAlive()) {
+            live(1);
+        }
         if (!level().isClientSide() && !isMerchant() && sinceMeal < HUNGRY_AFTER) {
             sinceMeal++;
         }
@@ -230,6 +239,41 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         } else if (!level().isClientSide() && owed > 0 && tickCount % PAY_RETRY == 0) {
             Economy.settle(this);
         }
+    }
+
+    /** Days lived, as ageing counts them. */
+    public int age() {
+        return lived / History.DAY;
+    }
+
+    public void setLived(int ticks) {
+        lived = ticks;
+    }
+
+    /** Time passing: a child grows up, and in the end old age takes an adult. */
+    public void live(int ticks) {
+        lived = (int) Math.min(Integer.MAX_VALUE, (long) lived + ticks);
+        if (isBaby() && age() >= ServerConfig.CHILD_DAYS.get()) {
+            setChild(false);
+        }
+        int span = ServerConfig.LIFESPAN_DAYS.get();
+        // Not all on the same day: each has up to a fifth more, by its id.
+        if (!isBaby() && span > 0 && age() >= span + Math.floorMod(getUUID().hashCode(), span / 5 + 1)) {
+            //? if >=26.1 {
+            /*kill((net.minecraft.server.level.ServerLevel) level());
+            *///?} else {
+            kill();
+            //?}
+        }
+    }
+
+    public void setParents(java.util.UUID of, java.util.UUID and) {
+        mother = of;
+        father = and;
+    }
+
+    public boolean isChildOf(VillagerEntity other) {
+        return other.getUUID().equals(mother) || other.getUUID().equals(father);
     }
 
     public Optional<BlockPos> home() {
@@ -406,6 +450,10 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         }
     }
 
+    private static java.util.UUID id(String saved) {
+        return saved.isEmpty() ? null : java.util.UUID.fromString(saved);
+    }
+
     private void readJob(String id, int saved) {
         job = JobType.byId(id).orElse(null);
         experience = saved;
@@ -493,6 +541,9 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         output.putInt("coins", coins);
         output.putInt("owed", owed);
         output.putInt("leaves_in", leavesIn);
+        output.putInt("lived", lived);
+        output.putString("mother", mother == null ? "" : mother.toString());
+        output.putString("father", father == null ? "" : father.toString());
         home().ifPresent(pos -> output.putLong("home", pos.asLong()));
         writeInventoryToTag(output);
         if (!tool.isEmpty()) {
@@ -518,6 +569,9 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         coins = input.getIntOr("coins", 0);
         owed = input.getIntOr("owed", 0);
         leavesIn = input.getIntOr("leaves_in", 0);
+        lived = input.getIntOr("lived", 0);
+        mother = id(input.getStringOr("mother", ""));
+        father = id(input.getStringOr("father", ""));
         home = input.getLong("home").map(BlockPos::of).orElse(null);
     }
     *///?} else {
@@ -534,6 +588,9 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         tag.putInt("coins", coins);
         tag.putInt("owed", owed);
         tag.putInt("leaves_in", leavesIn);
+        tag.putInt("lived", lived);
+        tag.putString("mother", mother == null ? "" : mother.toString());
+        tag.putString("father", father == null ? "" : father.toString());
         home().ifPresent(pos -> tag.putLong("home", pos.asLong()));
         writeInventoryToTag(tag, registryAccess());
         if (!tool.isEmpty()) {
@@ -559,6 +616,9 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         coins = tag.getInt("coins");
         owed = tag.getInt("owed");
         leavesIn = tag.getInt("leaves_in");
+        lived = tag.getInt("lived");
+        mother = id(tag.getString("mother"));
+        father = id(tag.getString("father"));
         home = tag.contains("home") ? BlockPos.of(tag.getLong("home")) : null;
     }
     //?}

@@ -12,6 +12,10 @@ public final class ServerConfig {
     public static final ModConfigSpec.IntValue MAX_ROOM_SIZE;
     public static final ModConfigSpec.BooleanValue RAIDS;
     public static final ModConfigSpec.IntValue RAID_EVERY_DAYS;
+    public static final ModConfigSpec.BooleanValue CHILDREN;
+    public static final ModConfigSpec.IntValue BIRTH_CHANCE;
+    public static final ModConfigSpec.IntValue CHILD_DAYS;
+    public static final ModConfigSpec.IntValue LIFESPAN_DAYS;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -33,6 +37,18 @@ public final class ServerConfig {
         RAID_EVERY_DAYS = builder
                 .comment("A raid comes on the night of every such day.")
                 .defineInRange("raidEveryDays", 5, 1, 1000);
+        CHILDREN = builder
+                .comment("Couples in a home with a free bed have children.")
+                .define("children", true);
+        BIRTH_CHANCE = builder
+                .comment("Chance in percent, each day, of a child in a home that could have one.")
+                .defineInRange("birthChance", 20, 0, 100);
+        CHILD_DAYS = builder
+                .comment("Days it takes a child to grow up.")
+                .defineInRange("childDays", 3, 1, 1000);
+        LIFESPAN_DAYS = builder
+                .comment("Days an adult lives before dying of old age, give or take a fifth. 0 turns it off.")
+                .defineInRange("lifespanDays", 200, 0, 10000);
         SPEC = builder.build();
     }
 

@@ -1,0 +1,18 @@
+# Sprint 09: E10 Life and education
+
+Status: in progress.
+
+| Id | Item | State |
+| --- | --- | --- |
+| **10.1** | **Children and ageing** | Done |
+| **10.2** | **Death, mourning, cemetery, priest** | To do |
+| **10.3** | **School, university, library** | To do |
+| **10.4** | **Apprenticeship** | To do |
+| **9** | **Community web app, local only (owner: not published until they decide)** | To do |
+
+## Decisions
+- E10 comes before E9: the owner said to skip E9 for now (2027-01-02), then that it may be built to run locally only.
+- 10.1: once a day a home with a man, a woman, a free bed and food in storage has a 20% chance of a child (`birthChance`). Children grow up in 3 days; adults die after about 200 (`childDays`, `lifespanDays`), unloaded days included. Villagers that existed before start at age 0.
+
+## Blockers
+None.

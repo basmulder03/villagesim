@@ -105,6 +105,13 @@ Release 1 (R1) is a small but complete village: farmer, lumberjack, miner, cook,
 - [x] **6.2 As a player, my miner digs a safe mine.**
   - Staircase and branches, supports, torches, lava and water handling
 
+## Release 4, epic E10: life and education
+
+- [x] **10.1 As a player, villagers have children, grow up and grow old.**
+- [ ] **10.2 As a player, a death is mourned and remembered.** Names, graves in a cemetery, slower work for family, a priest who shortens it.
+- [ ] **10.3 As a player, education opens jobs.** School and teacher, university and professor, library and librarian.
+- [ ] **10.4 As a player, an apprentice learns from a master.** Working beside one raises skill faster.
+
 ## Later releases
 
 Tasks are broken down when an epic is next up.

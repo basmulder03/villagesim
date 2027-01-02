@@ -38,6 +38,7 @@
   "message.villagesim.raid_pirates": "Pirates are landing at %s: %s of them",
   "entity.villagesim.necromancer": "Necromancer",
   "entity.villagesim.pirate": "Pirate",
+  "message.villagesim.born": "A child was born in %s",
   "message.villagesim.merchant": "I am a travelling merchant. I buy what your storage can spare.",
   "message.villagesim.merchant_arrived": "A travelling merchant has arrived in %s",
   "message.villagesim.keep": "%s: keep %s, the rest sells at %s for %s",
