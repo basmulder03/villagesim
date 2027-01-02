@@ -11,6 +11,8 @@ import io.github.basmulder03.villagesim.villager.VillagerEntity;
 import io.github.basmulder03.villagesim.work.WorkGoal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -35,6 +37,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Raids on loaded villages: every few nights monsters come in from the edge of the claim and go for the villagers.
+ * Some are led by a necromancer who raises more dead; pirates land from the water at coastal villages.
  * Guards and defences decide the outcome; whoever is left of the raiders leaves at dawn.
  */
 public final class Raids {
@@ -46,6 +49,11 @@ public final class Raids {
     /** Smaller villages are left alone, so a new one is not wiped out. */
     static final int MIN_VILLAGERS = 3;
     private static final double SIGHT = 64;
+    private static final String NECROMANCER = "villagesim_necromancer";
+    private static final int RAISE_TICKS = 200;
+    /** A necromancer stops raising once this many raiders are around it. */
+    private static final int HORDE = 8;
+    private static final int NECROMANCER_HEALTH = 60;
     private static final int TEXT = 0xFFFF4444;
 
     private Raids() {
@@ -66,9 +74,13 @@ public final class Raids {
                 for (Village village : VillageStore.all(level)) {
                     if (village.history().raided() != day && level.isPositionEntityTicking(village.center())
                             && villagers(level, village) >= MIN_VILLAGERS) {
-                        start(level, village);
+                        start(level, village, RaidRules.kind(day, ServerConfig.RAID_EVERY_DAYS.get(),
+                                landing(level, village).isPresent()));
                     }
                 }
+            }
+            if (hour >= NIGHT_FROM && hour < NIGHT_TO && event.getServer().getTickCount() % RAISE_TICKS == 0) {
+                raise(level);
             }
         }
     }
@@ -79,25 +91,134 @@ public final class Raids {
     }
 
     /** Sends a raid against the village now and notes the day; returns how many raiders came. */
-    public static int start(ServerLevel level, Village village) {
+    public static int start(ServerLevel level, Village village, RaidRules.Kind kind) {
         int wanted = RaidRules.raiders(villagers(level, village));
+        Optional<BlockPos> shore = kind == RaidRules.Kind.PIRATES ? landing(level, village) : Optional.empty();
         int came = 0;
         for (int i = 0; i < wanted; i++) {
-            BlockPos at = edge(level, village);
-            if (level.isLoaded(at) && spawn(level, at, i % 4 == 3)) {
+            BlockPos at = shore.orElseGet(() -> edge(level, village));
+            Foe foe = shore.isPresent() ? Foe.PIRATE : i % 4 == 3 ? Foe.SKELETON : Foe.ZOMBIE;
+            if (kind == RaidRules.Kind.NECROMANCER && i == 0) {
+                foe = Foe.NECROMANCER;
+            }
+            if (level.isLoaded(at) && spawn(level, at, foe).isPresent()) {
                 came++;
             }
         }
         VillageStore.save(level.getServer(),
                 village.withHistory(village.history().raidedOn(WorkGoal.time(level) / History.DAY)));
         if (came > 0) {
-            Component warning = Component.translatable("message.villagesim.raid", village.name(), came);
+            String key = switch (kind) {
+                case UNDEAD -> "message.villagesim.raid";
+                case NECROMANCER -> "message.villagesim.raid_necromancer";
+                case PIRATES -> shore.isPresent() ? "message.villagesim.raid_pirates" : "message.villagesim.raid";
+            };
+            Component warning = Component.translatable(key, village.name(), came);
             level.players().stream()
                     .filter(player -> village.claims(player.blockPosition())
                             || village.owner().map(player.getUUID()::equals).orElse(false))
                     .forEach(player -> player.sendSystemMessage(warning));
         }
         return came;
+    }
+
+    /** Each living necromancer raises another of the dead beside it. */
+    public static void raise(ServerLevel level) {
+        List<Entity> raiders = raiders(level);
+        for (Entity necromancer : raiders) {
+            if (necromancer.isAlive() && tagged(necromancer, NECROMANCER)
+                    && raiders.stream().filter(other -> other.distanceToSqr(necromancer) < 256).count() < HORDE) {
+                spawn(level, necromancer.blockPosition(), Foe.ZOMBIE);
+            }
+        }
+    }
+
+    /** A spot on the ground just inside the claim, in a random direction from the center. */
+    private static BlockPos edge(ServerLevel level, Village village) {
+        return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                border(village, level.getRandom().nextDouble() * Math.PI * 2));
+    }
+
+    private static BlockPos border(Village village, double angle) {
+        Vec3 step = new Vec3(Math.cos(angle) * 4, 0, Math.sin(angle) * 4);
+        BlockPos at = village.center();
+        for (int i = 1; village.claims(village.center().offset((int) (step.x * i), 0, (int) (step.z * i))); i++) {
+            at = village.center().offset((int) (step.x * i), 0, (int) (step.z * i));
+        }
+        return at;
+    }
+
+    /**
+     * Where pirates come ashore: the first dry ground inward from water at the claim's edge. Empty for a village
+     * without a coast.
+     */
+    private static Optional<BlockPos> landing(ServerLevel level, Village village) {
+        for (int direction = 0; direction < 16; direction++) {
+            double angle = direction * Math.PI / 8;
+            BlockPos border = border(village, angle);
+            if (!level.isLoaded(border) || dry(level, border)) {
+                continue;
+            }
+            double far = Math.sqrt(border.distSqr(village.center()));
+            for (double distance = far - 4; distance > 4; distance -= 4) {
+                BlockPos at = village.center().offset((int) (Math.cos(angle) * distance), 0,
+                        (int) (Math.sin(angle) * distance));
+                if (level.isLoaded(at) && dry(level, at)) {
+                    return Optional.of(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean dry(ServerLevel level, BlockPos column) {
+        BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+        return level.getFluidState(top.below()).isEmpty();
+    }
+
+    private enum Foe { ZOMBIE, SKELETON, NECROMANCER, PIRATE }
+
+    private static Optional<Monster> spawn(ServerLevel level, BlockPos at, Foe foe) {
+        if (!level.getFluidState(at.below()).isEmpty()) {
+            return Optional.empty();
+        }
+        //? if >=26.1 {
+        /*EntityType<? extends Monster> type = switch (foe) {
+            case ZOMBIE -> EntityTypes.ZOMBIE;
+            case SKELETON -> EntityTypes.SKELETON;
+            case NECROMANCER -> EntityTypes.EVOKER;
+            case PIRATE -> EntityTypes.PILLAGER;
+        };
+        Monster raider = type.create(level, EntitySpawnReason.EVENT);
+        *///?} else {
+        EntityType<? extends Monster> type = switch (foe) {
+            case ZOMBIE -> EntityType.ZOMBIE;
+            case SKELETON -> EntityType.SKELETON;
+            case NECROMANCER -> EntityType.EVOKER;
+            case PIRATE -> EntityType.PILLAGER;
+        };
+        Monster raider = type.create(level);
+        //?}
+        if (raider == null) {
+            return Optional.empty();
+        }
+        raider.setPos(Vec3.atBottomCenterOf(at));
+        //? if >=26.1 {
+        /*EventHooks.finalizeMobSpawn(raider, level, level.getCurrentDifficultyAt(at), EntitySpawnReason.EVENT, null);
+        *///?} else {
+        EventHooks.finalizeMobSpawn(raider, level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
+        //?}
+        raider.setPersistenceRequired();
+        raider.addTag(TAG);
+        if (foe == Foe.NECROMANCER) {
+            raider.addTag(NECROMANCER);
+            raider.getAttribute(Attributes.MAX_HEALTH).setBaseValue(NECROMANCER_HEALTH);
+            raider.setHealth(NECROMANCER_HEALTH);
+        }
+        if (foe == Foe.NECROMANCER || foe == Foe.PIRATE) {
+            raider.setCustomName(Component.translatable("entity.villagesim." + foe.name().toLowerCase(Locale.ROOT)));
+        }
+        return level.addFreshEntity(raider) ? Optional.of(raider) : Optional.empty();
     }
 
     /** What raids did to a village while nobody was there. */
@@ -153,42 +274,6 @@ public final class Raids {
         return armed ? strength : 1;
     }
 
-    /** A spot on the ground just inside the claim, in a random direction from the center. */
-    private static BlockPos edge(ServerLevel level, Village village) {
-        double angle = level.getRandom().nextDouble() * Math.PI * 2;
-        Vec3 step = new Vec3(Math.cos(angle) * 4, 0, Math.sin(angle) * 4);
-        BlockPos at = village.center();
-        for (int i = 1; village.claims(village.center().offset((int) (step.x * i), 0, (int) (step.z * i))); i++) {
-            at = village.center().offset((int) (step.x * i), 0, (int) (step.z * i));
-        }
-        return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
-    }
-
-    private static boolean spawn(ServerLevel level, BlockPos at, boolean archer) {
-        if (!level.getFluidState(at.below()).isEmpty()) {
-            return false;
-        }
-        //? if >=26.1 {
-        /*EntityType<? extends Monster> type = archer ? EntityTypes.SKELETON : EntityTypes.ZOMBIE;
-        Monster raider = type.create(level, EntitySpawnReason.EVENT);
-        *///?} else {
-        EntityType<? extends Monster> type = archer ? EntityType.SKELETON : EntityType.ZOMBIE;
-        Monster raider = type.create(level);
-        //?}
-        if (raider == null) {
-            return false;
-        }
-        raider.setPos(Vec3.atBottomCenterOf(at));
-        //? if >=26.1 {
-        /*EventHooks.finalizeMobSpawn(raider, level, level.getCurrentDifficultyAt(at), EntitySpawnReason.EVENT, null);
-        *///?} else {
-        EventHooks.finalizeMobSpawn(raider, level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
-        //?}
-        raider.setPersistenceRequired();
-        raider.addTag(TAG);
-        return level.addFreshEntity(raider);
-    }
-
     /** Goals are not saved, so a raider is pointed at the villagers every time it joins a level. */
     public static void onJoin(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof Monster raider && isRaider(raider)) {
@@ -198,10 +283,14 @@ public final class Raids {
     }
 
     public static boolean isRaider(Entity entity) {
+        return tagged(entity, TAG);
+    }
+
+    private static boolean tagged(Entity entity, String tag) {
         //? if >=26.1 {
-        /*return entity.entityTags().contains(TAG);
+        /*return entity.entityTags().contains(tag);
         *///?} else {
-        return entity.getTags().contains(TAG);
+        return entity.getTags().contains(tag);
         //?}
     }
 
@@ -226,7 +315,7 @@ public final class Raids {
         for (Monster raider : level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(SIGHT),
                 Raids::isRaider)) {
             Vec3 above = raider.position().add(0, raider.getBbHeight() + 0.5, 0);
-            shapes.add(DebugShape.label(above, "raider", TEXT));
+            shapes.add(DebugShape.label(above, tagged(raider, NECROMANCER) ? "necromancer" : "raider", TEXT));
             if (raider.getTarget() != null) {
                 shapes.add(DebugShape.line(above, raider.getTarget().getEyePosition(), TEXT));
             }

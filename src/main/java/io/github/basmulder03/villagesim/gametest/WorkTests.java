@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import io.github.basmulder03.villagesim.job.JobType;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.path.Routes;
+import io.github.basmulder03.villagesim.raid.RaidRules;
 import io.github.basmulder03.villagesim.raid.Raids;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -239,7 +240,7 @@ final class WorkTests {
         // Only its own chunk is claimed, so the raiders arrive where they can be found.
         Scene scene = scene(helper, 130, JobType.GUARD, 0);
         ServerLevel level = scene.level();
-        int came = Raids.start(level, scene.village());
+        int came = Raids.start(level, scene.village(), RaidRules.Kind.UNDEAD);
         check(came >= 1 && Raids.raiders(level).size() == came, "no raiders came: " + came);
         Village raided = VillageStore.find(level.getServer(), scene.village().id()).orElseThrow();
         check(raided.history().raided() == WorkGoal.time(level) / History.DAY, "the raid was not noted");
@@ -253,6 +254,11 @@ final class WorkTests {
         check(task.equals("fight"), "the guard did " + task);
         Raids.end(level);
         check(Raids.raiders(level).isEmpty(), "raiders stayed");
+        Raids.start(level, scene.village(), RaidRules.Kind.NECROMANCER);
+        int before = Raids.raiders(level).size();
+        Raids.raise(level);
+        check(Raids.raiders(level).size() == before + 1, "the necromancer raised no dead");
+        Raids.end(level);
         scene.end();
         helper.succeed();
     }

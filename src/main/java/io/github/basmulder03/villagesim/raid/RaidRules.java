@@ -6,12 +6,25 @@ public final class RaidRules {
     private static final int COINS_PER_RAIDER = 10;
     private static final int MOST_OF_TREASURY = 10;
 
+    /** Who comes. Every fourth raid is a necromancer's; coastal villages also get pirates. */
+    public enum Kind { UNDEAD, NECROMANCER, PIRATES }
+
+    private static final int ROUND = 4;
+
     private RaidRules() {
     }
 
     /** How many raiders a village of this size draws. */
     public static int raiders(int villagers) {
         return Math.min(MAX_RAIDERS, 2 + villagers / 4);
+    }
+
+    public static Kind kind(long day, int every, boolean coastal) {
+        long turn = day / every % ROUND;
+        if (turn == 0) {
+            return Kind.NECROMANCER;
+        }
+        return turn == 2 && coastal ? Kind.PIRATES : Kind.UNDEAD;
     }
 
     /** How many raid nights fall in the {@code days} days before {@code today}, leaving out one already fought. */
