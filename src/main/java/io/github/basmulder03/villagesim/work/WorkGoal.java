@@ -2,6 +2,8 @@ package io.github.basmulder03.villagesim.work;
 
 import io.github.basmulder03.villagesim.job.Profession;
 import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.village.Progress;
+import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
 import io.github.basmulder03.villagesim.villager.VillagerEntity;
 import io.github.basmulder03.villagesim.path.Routes;
@@ -132,6 +134,9 @@ public final class WorkGoal extends Goal {
             // Who is owed salary, or is mourning, drags their feet.
             left = (int) Math.max(5, task.ticks() * Tools.slowness(villager) * 10 / (10 + villager.skillLevel()))
                     * (villager.owed() > 0 || villager.isGrieving() ? 2 : 1);
+            if (builderPerk()) {
+                left = left * 3 / 4;
+            }
             villager.perform(task.action(), left);
         } else if (++walked > GIVE_UP_TICKS) {
             unreachable.add(at);
@@ -143,6 +148,14 @@ public final class WorkGoal extends Goal {
             Vec3 next = waypoint(at, center);
             villager.getNavigation().moveTo(next.x, next.y, next.z, 1);
         }
+    }
+
+    /** Whether a builder or miner of a village that has learnt to work faster. */
+    private boolean builderPerk() {
+        JobType job = villager.job().orElse(null);
+        return (job == JobType.BUILDER || job == JobType.MINER)
+                && VillageStore.at((ServerLevel) villager.level(), villager.blockPosition())
+                        .map(village -> village.progress().has(Progress.Perk.BUILDER)).orElse(false);
     }
 
     /** Where to walk now: the next waypoint of a long route, or the target itself. */

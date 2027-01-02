@@ -33,7 +33,8 @@ class VillageFormatTest {
             java.util.Map.of(UUID.randomUUID(), -40),
             java.util.Map.of(UUID.randomUUID(), new io.github.basmulder03.villagesim.village.Loan(50, 55, 3)),
             new io.github.basmulder03.villagesim.village.History(9, 1, java.util.Map.of("minecraft:wheat", 2),
-                    java.util.Map.of("minecraft:egg", 5), 4));
+                    java.util.Map.of("minecraft:egg", 5), 4),
+            new io.github.basmulder03.villagesim.village.Progress(Set.of("rich"), Set.of("trader")));
 
     @Test
     void writtenVillageReadsBack() {
@@ -55,6 +56,7 @@ class VillageFormatTest {
         old.remove("reputation");
         old.remove("loans");
         old.remove("history");
+        old.remove("progress");
         old.putInt(Migrations.VERSION_KEY, 1);
 
         Village upgraded = VillageFormat.read(old).orElseThrow();

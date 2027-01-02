@@ -112,6 +112,12 @@ Release 1 (R1) is a small but complete village: farmer, lumberjack, miner, cook,
 - [x] **10.3 As a player, education opens jobs.** School and teacher, university and professor, library and librarian.
 - [x] **10.4 As a player, an apprentice learns from a master.** Working beside one raises skill faster.
 
+## Release 5, epic E11: progression and presentation
+
+- [x] **11.1 As an owner, my village earns skill points for milestones and spends them on perks.**
+- [ ] **11.2 As an owner, I can see my village on a map, drawn by a cartographer.**
+- [ ] **11.3 As a builder, I have decorative and functional blocks: notice board, ledger and more.**
+
 ## Later releases
 
 Tasks are broken down when an epic is next up.

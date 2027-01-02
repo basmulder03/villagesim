@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "villagesim:home_token"
+    },
+    "title": {
+      "translate": "advancements.villagesim.five_villagers.title"
+    },
+    "description": {
+      "translate": "advancements.villagesim.five_villagers.text"
+    },
+    "show_toast": true,
+    "announce_to_chat": true,
+    "background": "minecraft:textures/gui/advancements/backgrounds/stone.png"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

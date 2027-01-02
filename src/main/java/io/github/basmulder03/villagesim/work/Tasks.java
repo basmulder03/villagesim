@@ -9,6 +9,7 @@ import io.github.basmulder03.villagesim.job.Profession;
 import io.github.basmulder03.villagesim.raid.Raids;
 import io.github.basmulder03.villagesim.registry.Made;
 import io.github.basmulder03.villagesim.village.Economy;
+import io.github.basmulder03.villagesim.village.Progress;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
 import io.github.basmulder03.villagesim.villager.VillagerAction;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -141,6 +143,12 @@ public final class Tasks {
                             other.console();
                             priest.addExperience(XP);
                         }));
+    }
+
+    /** The job's damage, and more with the defender perk. */
+    private static double damage(VillagerEntity villager, Village village) {
+        double base = villager.job().flatMap(Profession::of).map(Profession::damage).orElse(1);
+        return village.progress().has(Progress.Perk.DEFENDER) ? base + 2 : base;
     }
 
     /** A hungry villager goes to the storage itself, unless a courier is around to bring the meal. */
@@ -270,6 +278,10 @@ public final class Tasks {
                     // One seed goes back into the ground.
                     drops.stream().filter(stack -> stack.is(crop.asItem())).findFirst()
                             .ifPresent(stack -> stack.shrink(1));
+                    if (village.progress().has(Progress.Perk.FARMER)) {
+                        drops.stream().filter(stack -> !stack.isEmpty()).findFirst()
+                                .ifPresent(stack -> stack.grow(1));
+                    }
                     level.destroyBlock(pos, false, villager);
                     level.setBlockAndUpdate(pos, crop.getStateForAge(0));
                     Offline.gathered(villager, drops);
@@ -428,6 +440,7 @@ public final class Tasks {
         return enemy(villager, level, village)
                 .map(monster -> new Task("fight", monster::blockPosition, VillagerAction.FIGHT, 15,
                         monster::isAlive, () -> {
+                            villager.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage(villager, village));
                             //? if >=26.1 {
                             /*villager.doHurtTarget(level, monster);
                             *///?} else {

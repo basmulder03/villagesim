@@ -13,7 +13,8 @@ import net.minecraft.nbt.NbtOps;
 /** The saved form of a village. Add a migration step here whenever the layout changes. */
 public final class VillageFormat {
     /**
-     * Schema 11 added the last raid. Schema 10 added the gathering history. Schema 9 added loans. Schema 8 added
+     * Schema 12 added the skill tree. Schema 11 added the last raid.
+     * Schema 10 added the gathering history. Schema 9 added loans. Schema 8 added
      * reputation. Schema 7 added recently sold lots. Schema 6 added building sites. Schema 5 added keep amounts.
      * Schema 4 added the treasury and its log. Schema 3 added buildings. Schema 2 added ownership and claimed chunks.
      * Version 1 villages get the old starting claim of radius 2.
@@ -22,7 +23,7 @@ public final class VillageFormat {
             VillageFormat::addOwnershipAndClaim, VillageFormat::addBuildings, VillageFormat::addTreasury,
             VillageFormat::addKeepAmounts, VillageFormat::addSites,
             VillageFormat::addGlut, VillageFormat::addReputation,
-            VillageFormat::addLoans, VillageFormat::addHistory, VillageFormat::addRaids));
+            VillageFormat::addLoans, VillageFormat::addHistory, VillageFormat::addRaids, VillageFormat::addProgress));
 
     private VillageFormat() {
     }
@@ -67,6 +68,14 @@ public final class VillageFormat {
         *///?} else {
         tag.getCompound("history").putLong("raided", 0);
         //?}
+        return tag;
+    }
+
+    private static CompoundTag addProgress(CompoundTag tag) {
+        CompoundTag progress = new CompoundTag();
+        progress.put("milestones", new ListTag());
+        progress.put("perks", new ListTag());
+        tag.put("progress", progress);
         return tag;
     }
 
