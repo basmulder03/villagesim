@@ -225,7 +225,8 @@ if __name__ == "__main__":
         slots.setdefault(slot, []).append({"name": name} | ({"sex": sex} if sex else {}))
     shapes = []
     for slot, name, sex, anchor, boxes in accessories.catalogue():
-        slots.setdefault(slot, []).append({"name": name} | ({"sex": sex} if sex else {}))
+        if slot != "gear":  # given by the job file, never picked at random
+            slots.setdefault(slot, []).append({"name": name} | ({"sex": sex} if sex else {}))
         shapes.append({"slot": slot, "name": name, "anchor": anchor, "boxes": boxes})
     SHAPES.write_text(json.dumps({"materials": list(accessories.MATERIALS), "swatch_row": accessories.SWATCH_ROW,
                                   "pieces": shapes}, separators=(",", ":")) + "\n")

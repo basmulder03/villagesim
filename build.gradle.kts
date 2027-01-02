@@ -1,5 +1,6 @@
 plugins {
     `java-library`
+    checkstyle
     id("net.neoforged.moddev")
 }
 
@@ -71,6 +72,13 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-serial", "-Werror"))
 }
 tasks.test { useJUnitPlatform() }
+
+// Part of `build`, so CI enforces it; .githooks/pre-commit runs it before a commit.
+checkstyle {
+    toolVersion = "14.6.0"
+    configFile = rootProject.file("config/checkstyle/checkstyle.xml")
+    maxWarnings = 0
+}
 
 stonecutter {
     replacements.string(current.parsed >= "1.21.11") { replace("ResourceLocation", "Identifier") }

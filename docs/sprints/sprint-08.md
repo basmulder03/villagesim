@@ -5,12 +5,21 @@ Status: in progress.
 | Id | Item | State |
 | --- | --- | --- |
 | **8.1** | **A village carries on while unloaded** | Done |
+| **8.5** | **Profession tree, behaviour-list AI, real tools (owner request 2027-01-02)** | Done |
+| **8.6** | **Style check before every commit (owner request 2027-01-02)** | Done |
+| **8.7** | **Profession tokens as perfect circles (owner request 2027-01-02)** | Done |
 | **8.2** | **Raids on loaded villages** | To do |
 | **8.3** | **Capped losses to raids while unloaded** | To do |
 | **8.4** | **Necromancer and pirates** | To do |
 
 ## Decisions
 - 8.1: what villagers harvest, fell and dig is counted per day. Loading a village again makes up at most 7 days: that gathering into free chest space, 2 meals a villager from storage (cooking if there is a cook), salaries and rent, up to 100 blocks built and 60 dug a day from stored material (village schema 10). The merchant and market wait for the village to be loaded.
+
+- 8.5: `JobType` is the tree (`knight` and `archer` under `guard`); a specialty token keeps the experience, another branch starts over. A job file states only what differs from its parent, including `activities` with priorities (eating is 50, fetching a tool 60).
+- 8.5: tools come from storage by item tag, wear with use, and without one work takes twice as long. Durability stands in for tier: up to iron at first, diamond from level 3, all from level 6. Arrows are free until fletching exists; tool wear is not counted for gathering made up while unloaded; knights get armour points, not armour items.
+- 8.6: Checkstyle (`config/checkstyle`) runs in `build` and in `.githooks/pre-commit` (`git config core.hooksPath .githooks`).
+- 8.5: looks go to a target's eyes, not its feet; knights wear a scabbard and archers a quiver (`gear` in the job file).
+- 8.7: profession tokens are one coin drawn by `gen_items.py` with a generated emblem.
 
 ## Blockers
 None.

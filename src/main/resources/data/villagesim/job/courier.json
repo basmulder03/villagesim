@@ -1,1 +1,1 @@
-{"work_start": 500, "work_end": 11500, "tool": "minecraft:chest", "wardrobe": "courier", "salary": 8}
+{"work_start": 500, "work_end": 11500, "tool": "minecraft:chest", "wardrobe": "courier", "salary": 8, "activities": {"serve": 40, "collect": 10}}

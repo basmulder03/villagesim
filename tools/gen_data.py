@@ -21,7 +21,8 @@ TOKENS = {"town_hall": "minecraft:gold_ingot", "home": "#minecraft:wool", "stora
 JOBS = {"farmer": "minecraft:wooden_hoe", "lumberjack": "minecraft:wooden_axe", "cook": "minecraft:bowl",
         "courier": "minecraft:leather", "guard": "minecraft:wooden_sword",
         "builder": "minecraft:brick",
-        "miner": "minecraft:stone_pickaxe"}
+        "miner": "minecraft:stone_pickaxe",
+        "knight": "minecraft:iron_ingot", "archer": "minecraft:bow"}
 
 
 def write(root, path, data):

@@ -2,7 +2,8 @@
 """Batch item-icon generator for the Livingstead art spec (docs/ART_SPEC.md).
 
 usage: gen_items.py <prompts.json> <out_dir> [--candidates 4] [--only id1,id2]
-prompts.json: {"id": "subject text", ...}
+prompts.json: {"id": "subject text", ...}; a profession token is {"id": {"subject": ..., "face": [r, g, b]}}
+and comes out as an emblem on the shared round coin (see coin()).
 
 For every id it renders candidates with SDXL + pixel-art-xl (loaded once), keys out the plain background,
 crops and centres the sprite, scales it to 14x14 with nearest neighbour, snaps every pixel to the TT-32 palette
@@ -82,6 +83,29 @@ def to_sprite(img: Image.Image, size=16) -> Image.Image:
     return Image.fromarray(out, "RGBA")
 
 
+def coin(emblem_img: Image.Image, face) -> Image.Image:
+    """The shared profession token: an exact 32 px circle (ink edge, gold rim, coloured face) with the emblem on it."""
+    size, mid = 32, 16.0
+    nearest = lambda rgb: PAL[int(((PALARR - np.array(rgb)) ** 2).sum(axis=1).argmin())]
+    light, gold, dark = nearest((250, 214, 100)), nearest((214, 150, 50)), nearest((140, 90, 45))
+    face, emblem = nearest(face), to_sprite(emblem_img, 22)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    for y in range(size):
+        for x in range(size):
+            dx, dy = x + 0.5 - mid, y + 0.5 - mid
+            r = (dx * dx + dy * dy) ** 0.5
+            if r > 16:
+                continue
+            lit = -(dx + dy) / (r * 1.414 or 1)  # light from top left
+            colour = INK if r > 15 else (light if lit > 0.5 else dark if lit < -0.5 else gold) if r > 12.5 \
+                else dark if r > 11.5 else face
+            ex, ey = x - 5, y - 5
+            if r <= 14 and 0 <= ex < emblem.width and 0 <= ey < emblem.height and emblem.getpixel((ex, ey))[3]:
+                colour = emblem.getpixel((ex, ey))[:3]
+            out.putpixel((x, y), (*colour, 255))
+    return out
+
+
 def save_sheet(rows, a):
     if not rows:
         return
@@ -117,6 +141,10 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     rows = []
     for aid, subject in prompts.items():
+        # {"subject": ..., "face": [r, g, b]} makes a round profession token.
+        face = None
+        if isinstance(subject, dict):
+            subject, face, a.size = subject["subject"], subject["face"], 32
         os.makedirs(os.path.join(a.out, aid), exist_ok=True)
         cands = []
         for i in range(a.candidates):
@@ -125,7 +153,7 @@ def main():
             img = pipe(f"pixel art game icon, {subject}, 16x16 sprite style, flat colours, strong dark outline, light from top left, limited palette, centered, plain white background",
                        negative_prompt="blurry, gradient, anti-aliasing, text, watermark, 3d render, shadow, background scenery, frame",
                        num_inference_steps=a.steps, guidance_scale=6.5, generator=g).images[0]
-            sp = to_sprite(img, a.size)
+            sp = coin(img, face) if face else to_sprite(img, a.size)
             sp.save(os.path.join(a.out, aid, f"{seed}.png"))
             img.save(os.path.join(a.out, aid, f"{seed}_full.png"))
             cands.append(sp)

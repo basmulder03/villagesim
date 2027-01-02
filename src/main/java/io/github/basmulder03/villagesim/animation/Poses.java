@@ -85,6 +85,15 @@ public final class Poses {
                 rightLeg = new Joint(0.25F + stride * 1.2F, 0, 0.05F);
                 leftLeg = new Joint(-0.25F - stride * 1.2F, 0, -0.05F);
             }
+            case SHOOT -> {
+                float draw = Math.max(0, sin(age * 0.2F));
+                rightArm = new Joint(-1.55F, -0.05F, 0);
+                leftArm = new Joint(-1.5F, 0.75F - 0.35F * draw, 0);
+                body = new Joint(0.03F, -0.25F, 0);
+                head = new Joint(0.02F, 0.12F, 0);
+                rightLeg = new Joint(-0.2F + stride * 1.2F, 0, 0.05F);
+                leftLeg = new Joint(0.2F - stride * 1.2F, 0, -0.05F);
+            }
             case MOURN -> {
                 float sob = sin(age * 0.5F) * Math.max(0, sin(age * 0.05F));
                 head = new Joint(0.55F + 0.04F * sob, 0, 0);

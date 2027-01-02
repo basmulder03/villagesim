@@ -1,1 +1,1 @@
-{"work_start": 0, "work_end": 9000, "tool": "minecraft:iron_hoe", "wardrobe": "farmer", "salary": 10}
+{"work_start": 0, "work_end": 9000, "tool": "#minecraft:hoes", "wardrobe": "farmer", "salary": 10, "activities": {"harvest": 10}}

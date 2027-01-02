@@ -40,7 +40,8 @@ public final class VillageLayer {
                     CENTER));
             shapes.add(DebugShape.line(Vec3.atBottomCenterOf(center).add(0, 1, 0),
                     Vec3.atBottomCenterOf(center).add(0, 3.5, 0), CENTER));
-            shapes.add(DebugShape.label(Vec3.atBottomCenterOf(center).add(0, 4, 0), "%s (%s, %d chunks, %s, treasury %d)".formatted(
+            shapes.add(DebugShape.label(Vec3.atBottomCenterOf(center).add(0, 4, 0),
+                    "%s (%s, %d chunks, %s, treasury %d)".formatted(
                     village.name(), village.id().toString().substring(0, 8), village.chunks().size(),
                     village.owner().isPresent() ? "owned" : "no owner", village.treasury()), CENTER));
             if (!village.history().rate().isEmpty()) {

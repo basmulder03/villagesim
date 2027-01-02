@@ -10,11 +10,19 @@ run locally by `art/tools/gen_items.py`; background keyed out, scaled to 32x32, 
 | town_hall_token | structure_townhall | 2001 (2026-10-09) | rectangular wooden plaque tag with a town hall building with a clock tower in the middle, parchment colours |
 | home_token | structure_home2 | 2000 (2026-10-09) | rectangular wooden plaque tag with a small cottage house with two windows in the middle, parchment colours |
 | storage_token | structure_storage | 2001 (2026-10-09) | rectangular wooden plaque tag with a storage hall with a chest in the middle, parchment colours |
-| farmer_token | prof_farmer | 2002 (2026-10-09) | round gold medallion coin with a wheat ear and a hoe, green accents in the middle |
-| lumberjack_token | prof_lumberjack | 2000 (2026-10-09) | round gold medallion coin with an axe and a log end, brown wood accents in the middle |
-| cook_token | prof_chef | 2001 (2026-10-09) | round gold medallion coin with a white chef hat, white accents in the middle |
-| courier_token | prof_hauler | not recorded | not recorded |
-| guard_token | prof_guard | 2000 (2026-10-09) | round gold medallion coin with a shield and a sword, blue accents in the middle |
-| builder_token | builder_token | 2000 (2027-01-01) | art/prompts/tokens_jobs.json |
-| miner_token | miner_token | 2000 (2027-01-01) | art/prompts/tokens_jobs.json |
 | market_token | market_token | 2002 (2027-01-01) | art/prompts/tokens_market.json |
+
+Profession tokens are one shared round coin, drawn by `coin()` in `art/tools/gen_items.py`, with a generated emblem on it
+(prompts and face colours in `art/prompts/tokens_professions.json`):
+
+| Token | Seed (2027-01-02) |
+| --- | --- |
+| farmer_token | 4001 |
+| lumberjack_token | 4005 |
+| cook_token | 4001 |
+| courier_token | 4003 |
+| guard_token | 4001 |
+| builder_token | 4000 |
+| miner_token | 4005 |
+| knight_token | 4002 |
+| archer_token | 4005 |

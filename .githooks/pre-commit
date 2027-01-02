@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuses a commit whose Java code breaks config/checkstyle/checkstyle.xml.
+# Enable once per clone: git config core.hooksPath .githooks
+exec ./gradlew -q checkstyleMain checkstyleTest

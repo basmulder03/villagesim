@@ -7,7 +7,9 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.SoundType;
+//? if <26.1 {
 import net.minecraft.world.level.block.state.BlockBehaviour;
+//?}
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
