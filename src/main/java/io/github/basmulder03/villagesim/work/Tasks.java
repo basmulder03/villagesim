@@ -110,6 +110,7 @@ public final class Tasks {
                 case EAT -> eat(villager, level, here, storage, unreachable);
                 case SHOP -> Market.shop(villager, level, here, unreachable);
                 case SMITH -> Tools.smith(villager, level, here, storage);
+                case CONSOLE -> console(villager, level, here);
                 case SERVE -> serve(villager, level, here, storage);
                 case HARVEST -> harvest(villager, level, here, unreachable);
                 case CHOP -> chop(villager, level, here, unreachable);
@@ -123,6 +124,18 @@ public final class Tasks {
             }
         }
         return job == null ? Optional.empty() : deposit(villager, level, storage);
+    }
+
+    /** The priest goes to whoever is mourning. */
+    private static Optional<Task> console(VillagerEntity priest, ServerLevel level, Village village) {
+        return Requests.villagers(level, village).stream()
+                .filter(other -> other != priest && other.isGrieving())
+                .min(Comparator.comparingDouble(priest::distanceToSqr))
+                .map(other -> new Task("console", other::blockPosition, VillagerAction.TALK, 100,
+                        () -> other.isAlive() && other.isGrieving(), () -> {
+                            other.console();
+                            priest.addExperience(XP);
+                        }));
     }
 
     /** A hungry villager goes to the storage itself, unless a courier is around to bring the meal. */

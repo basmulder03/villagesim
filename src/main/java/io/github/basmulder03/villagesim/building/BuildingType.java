@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /** The kinds of building a structure token can mark. What each needs is in {@code data/villagesim/building}. */
 public enum BuildingType {
-    TOWN_HALL, HOME, STORAGE, MARKET;
+    TOWN_HALL, HOME, STORAGE, MARKET, CHURCH;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

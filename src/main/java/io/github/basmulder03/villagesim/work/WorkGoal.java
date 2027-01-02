@@ -129,9 +129,9 @@ public final class WorkGoal extends Goal {
             }
         } else if (villager.position().distanceToSqr(center) <= task.reach() * task.reach()) {
             villager.getNavigation().stop();
-            // Who is owed salary drags their feet.
+            // Who is owed salary, or is mourning, drags their feet.
             left = (int) Math.max(5, task.ticks() * Tools.slowness(villager) * 10 / (10 + villager.skillLevel()))
-                    * (villager.owed() > 0 ? 2 : 1);
+                    * (villager.owed() > 0 || villager.isGrieving() ? 2 : 1);
             villager.perform(task.action(), left);
         } else if (++walked > GIVE_UP_TICKS) {
             unreachable.add(at);

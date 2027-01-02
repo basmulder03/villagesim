@@ -3,6 +3,7 @@ package io.github.basmulder03.villagesim.raid;
 import io.github.basmulder03.villagesim.config.ServerConfig;
 import io.github.basmulder03.villagesim.debug.DebugShape;
 import io.github.basmulder03.villagesim.job.JobType;
+import io.github.basmulder03.villagesim.life.Deaths;
 import io.github.basmulder03.villagesim.registry.ModEntities;
 import io.github.basmulder03.villagesim.village.History;
 import io.github.basmulder03.villagesim.village.Village;
@@ -256,6 +257,7 @@ public final class Raids {
                 VillagerEntity victim = alive.stream().filter(villager -> defence(villager) == 0).findFirst()
                         .orElse(alive.getFirst());
                 alive.remove(victim);
+                Deaths.on(level, victim);
                 victim.discard();
                 deaths++;
             }

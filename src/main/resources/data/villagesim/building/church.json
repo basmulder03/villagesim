@@ -1,0 +1,1 @@
+{"min_floor": 16, "lights": 2, "blocks": [{"match": "minecraft:lectern"}, {"match": "#minecraft:candles", "count": 2}]}

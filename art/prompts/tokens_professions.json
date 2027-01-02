@@ -8,5 +8,6 @@
  "miner_token": {"subject": "an iron pickaxe and a lump of gold ore", "face": [100, 100, 105]},
  "knight_token": {"subject": "a steel knight helmet with a red plume", "face": [40, 55, 110]},
  "archer_token": {"subject": "a round archery target with an arrow in the bullseye", "face": [50, 100, 55]},
- "blacksmith_token": {"subject": "a black iron anvil with a hammer", "face": [190, 100, 40]}
+ "blacksmith_token": {"subject": "a black iron anvil with a hammer", "face": [190, 100, 40]},
+ "priest_token": {"subject": "a closed holy book with a golden cross on the cover", "face": [110, 70, 150]}
 }

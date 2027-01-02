@@ -43,6 +43,7 @@ public final class VillagerLayer {
             shapes.add(DebugShape.label(above, "%s %s%s".formatted(villager.isFemale() ? "F" : "M",
                     villager.action(), villager.isMerchant() ? " | merchant"
                     : " %dd%s".formatted(villager.age(), villager.isBaby() ? " child" : "")
+                            + (villager.isGrieving() ? " mourning" : "")
                             + job(level, villager)), TEXT));
             villager.task().ifPresent(task ->
                     shapes.add(DebugShape.line(above, Vec3.atCenterOf(task.at().get()), TEXT)));

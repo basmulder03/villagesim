@@ -2,6 +2,8 @@ package io.github.basmulder03.villagesim.villager;
 
 import io.github.basmulder03.villagesim.command.VillageSimCommand;
 import io.github.basmulder03.villagesim.config.ServerConfig;
+import io.github.basmulder03.villagesim.life.Deaths;
+import io.github.basmulder03.villagesim.life.Names;
 import io.github.basmulder03.villagesim.village.History;
 import io.github.basmulder03.villagesim.item.ProfessionTokenItem;
 import io.github.basmulder03.villagesim.job.Profession;
@@ -103,6 +105,8 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     private int lived;
     private java.util.UUID mother;
     private java.util.UUID father;
+    /** Ticks left of mourning; the work goes slower meanwhile. */
+    private int grief;
     /** Above zero for a travelling merchant: the ticks until it moves on. */
     private int leavesIn;
     private int actionTicksLeft;
@@ -218,6 +222,9 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
             dress(Wardrobes.DEFAULT);
             wearWorkClothes();
         }
+        if (!level().isClientSide() && tickCount % 20 == 1 && !hasCustomName() && !isMerchant()) {
+            setCustomName(Component.literal(Names.pick(getRandom(), isFemale())));
+        }
         if (!level().isClientSide() && actionTicksLeft > 0 && --actionTicksLeft == 0) {
             if (action() == VillagerAction.EAT) {
                 setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
@@ -250,9 +257,33 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         lived = ticks;
     }
 
+    public boolean isGrieving() {
+        return grief > 0;
+    }
+
+    /** A death in the family. */
+    public void mourn(int ticks) {
+        grief = Math.max(grief, ticks);
+        perform(VillagerAction.MOURN, 100);
+    }
+
+    /** A priest's words end the mourning. */
+    public void console() {
+        grief = 0;
+    }
+
+    @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        if (!dead && level() instanceof net.minecraft.server.level.ServerLevel server && !isMerchant()) {
+            Deaths.on(server, this);
+        }
+        super.die(source);
+    }
+
     /** Time passing: a child grows up, and in the end old age takes an adult. */
     public void live(int ticks) {
         lived = (int) Math.min(Integer.MAX_VALUE, (long) lived + ticks);
+        grief = Math.max(0, grief - ticks);
         if (isBaby() && age() >= ServerConfig.CHILD_DAYS.get()) {
             setChild(false);
         }
@@ -542,6 +573,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         output.putInt("owed", owed);
         output.putInt("leaves_in", leavesIn);
         output.putInt("lived", lived);
+        output.putInt("grief", grief);
         output.putString("mother", mother == null ? "" : mother.toString());
         output.putString("father", father == null ? "" : father.toString());
         home().ifPresent(pos -> output.putLong("home", pos.asLong()));
@@ -570,6 +602,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         owed = input.getIntOr("owed", 0);
         leavesIn = input.getIntOr("leaves_in", 0);
         lived = input.getIntOr("lived", 0);
+        grief = input.getIntOr("grief", 0);
         mother = id(input.getStringOr("mother", ""));
         father = id(input.getStringOr("father", ""));
         home = input.getLong("home").map(BlockPos::of).orElse(null);
@@ -589,6 +622,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         tag.putInt("owed", owed);
         tag.putInt("leaves_in", leavesIn);
         tag.putInt("lived", lived);
+        tag.putInt("grief", grief);
         tag.putString("mother", mother == null ? "" : mother.toString());
         tag.putString("father", father == null ? "" : father.toString());
         home().ifPresent(pos -> tag.putLong("home", pos.asLong()));
@@ -617,6 +651,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         owed = tag.getInt("owed");
         leavesIn = tag.getInt("leaves_in");
         lived = tag.getInt("lived");
+        grief = tag.getInt("grief");
         mother = id(tag.getString("mother"));
         father = id(tag.getString("father"));
         home = tag.contains("home") ? BlockPos.of(tag.getLong("home")) : null;

@@ -124,5 +124,11 @@
   "commands.villagesim.ambiguous": "%s villages match %s; remove by id (first 8 characters)",
   "commands.villagesim.debug.on": "Debug layer %s is on",
   "commands.villagesim.debug.off": "Debug layer %s is off",
-  "commands.villagesim.debug.unknown": "There is no debug layer %s"
+  "commands.villagesim.debug.unknown": "There is no debug layer %s",
+  "message.villagesim.died": "%s of %s has died",
+  "message.villagesim.aged": "aged %s days",
+  "item.villagesim.priest_token": "Priest Token",
+  "job.villagesim.priest": "Priest",
+  "block.villagesim.church_token": "Church Token",
+  "building.villagesim.church": "Church"
 }
