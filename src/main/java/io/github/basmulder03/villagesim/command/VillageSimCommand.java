@@ -60,7 +60,7 @@ public final class VillageSimCommand {
                         .then(Commands.literal("build")
                                 .then(Commands.argument("blueprint", StringArgumentType.word())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                                Blueprint.DATA.all().keySet(), builder))
+                                                Blueprint.all().keySet(), builder))
                                         .executes(BuildCommands::order)))
                         .then(Commands.literal("upgrade").executes(BuildCommands::upgrade))
                         .then(Commands.literal("skills").executes(VillageMemberCommands::skills)

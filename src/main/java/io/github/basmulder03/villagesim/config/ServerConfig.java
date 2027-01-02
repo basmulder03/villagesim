@@ -17,6 +17,7 @@ public final class ServerConfig {
     public static final ModConfigSpec.IntValue CHILD_DAYS;
     public static final ModConfigSpec.IntValue LIFESPAN_DAYS;
     public static final ModConfigSpec.BooleanValue REQUIRE_SCHOOLING;
+    public static final ModConfigSpec.ConfigValue<String> COMMUNITY_URL;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -54,6 +55,9 @@ public final class ServerConfig {
                 .comment("Skilled jobs (guard, cook, builder, blacksmith, priest, librarian) need school first.",
                         "Operators are not held to this.")
                 .define("requireSchooling", true);
+        COMMUNITY_URL = builder
+                .comment("Address of a community building server, such as http://127.0.0.1:8000. Empty turns it off.")
+                .define("communityUrl", "");
         SPEC = builder.build();
     }
 

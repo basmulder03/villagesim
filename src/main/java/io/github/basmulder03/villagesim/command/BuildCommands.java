@@ -33,7 +33,7 @@ final class BuildCommands {
         CommandSourceStack source = context.getSource();
         ServerPlayer player = source.getPlayerOrException();
         String name = StringArgumentType.getString(context, "blueprint");
-        Blueprint blueprint = Blueprint.DATA.all().get(name);
+        Blueprint blueprint = Blueprint.byName(name);
         if (blueprint == null) {
             return fail(source, "commands.villagesim.build.unknown", name);
         }
@@ -47,7 +47,7 @@ final class BuildCommands {
             return fail(source, "message.villagesim.build_outside");
         }
         for (Site other : village.get().sites()) {
-            Blueprint theirs = Blueprint.DATA.all().get(other.blueprint());
+            Blueprint theirs = Blueprint.byName(other.blueprint());
             if (theirs != null && overlap(corners, corners(other, theirs))) {
                 return fail(source, "message.villagesim.build_overlap");
             }
@@ -97,8 +97,8 @@ final class BuildCommands {
             return 0;
         }
         Optional<Site> nearest = village.get().sites().stream()
-                .filter(site -> site.done() && Blueprint.DATA.all().containsKey(site.blueprint())
-                        && site.level() < Blueprint.DATA.all().get(site.blueprint()).levels().size()
+                .filter(site -> site.done() && Blueprint.byName(site.blueprint()) != null
+                        && site.level() < Blueprint.byName(site.blueprint()).levels().size()
                         && site.origin().closerThan(BlockPos.containing(source.getPosition()), UPGRADE_RANGE))
                 .min(Comparator.comparingDouble(
                         site -> site.origin().distSqr(BlockPos.containing(source.getPosition()))));

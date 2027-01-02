@@ -118,6 +118,12 @@ Release 1 (R1) is a small but complete village: farmer, lumberjack, miner, cook,
 - [x] **11.2 As an owner, I can see my village on a map, drawn by a cartographer.**
 - [ ] **11.3 As a builder, I have decorative and functional blocks: notice board, ledger and more.**
 
+## Release 6, epic E9: community buildings (local only until the owner publishes it)
+
+- [x] **9.1 As a builder, I upload a building made with structure blocks and review it in a local web app.**
+- [x] **9.2 As an owner, my mod fetches approved buildings and keeps them for offline use.**
+- [ ] **9.3 Publishing: accounts, reviewer role, limits, HTTPS, backups.** Waits for the owner.
+
 ## Later releases
 
 Tasks are broken down when an epic is next up.

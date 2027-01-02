@@ -61,7 +61,7 @@ public final class Builds {
 
     /** What is left to do on a site, from the ground up, whatever stands on others last within a layer. */
     public static List<Step> pending(ServerLevel level, Site site) {
-        Blueprint blueprint = Blueprint.DATA.all().get(site.blueprint());
+        Blueprint blueprint = Blueprint.byName(site.blueprint());
         List<Step> steps = new ArrayList<>();
         if (blueprint == null || site.level() < 1 || site.level() > blueprint.levels().size()) {
             return steps;
@@ -129,7 +129,7 @@ public final class Builds {
             Set<BlockPos> unreachable) {
         for (Site site : village.sites()) {
             // Mines are the miner's; a blueprint that no longer exists waits for its datapack.
-            if (site.done() || !Blueprint.DATA.all().containsKey(site.blueprint())) {
+            if (site.done() || Blueprint.byName(site.blueprint()) == null) {
                 continue;
             }
             List<Step> steps = pending(level, site);
@@ -240,7 +240,7 @@ public final class Builds {
 
     /** Where to stand for a block: on the ring around the footprint, so the builder is never walled in. */
     private static BlockPos outside(ServerLevel level, Site site, BlockPos block) {
-        Blueprint blueprint = Blueprint.DATA.all().get(site.blueprint());
+        Blueprint blueprint = Blueprint.byName(site.blueprint());
         BlockPos a = position(site, blueprint, 0, 0, 0);
         BlockPos b = position(site, blueprint, blueprint.width() - 1, 0, blueprint.depth() - 1);
         int minX = Math.min(a.getX(), b.getX()) - 1;

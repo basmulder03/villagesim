@@ -1,7 +1,9 @@
 package io.github.basmulder03.villagesim.gametest;
 
 import io.github.basmulder03.villagesim.building.Building;
+import io.github.basmulder03.villagesim.building.Blueprint;
 import io.github.basmulder03.villagesim.building.BuildingType;
+import io.github.basmulder03.villagesim.community.Community;
 import java.util.ArrayList;
 import io.github.basmulder03.villagesim.block.StructureTokenBlock;
 import io.github.basmulder03.villagesim.registry.ModBlocks;
@@ -462,6 +464,25 @@ final class WorkTests {
         }
         check(drawn, "the map is blank");
         scene.end();
+        helper.succeed();
+    }
+
+    /** A fetched building can be ordered; one with a command block in it cannot. */
+    static void community(GameTestHelper helper) {
+        try {
+            java.nio.file.Path folder = java.nio.file.Files.createTempDirectory("community");
+            java.nio.file.Files.writeString(folder.resolve("hut.json"),
+                    "{\"palette\":{\"P\":\"minecraft:oak_planks\"},\"levels\":[[[\"PP\"]]]}");
+            java.nio.file.Files.writeString(folder.resolve("trap.json"),
+                    "{\"palette\":{\"C\":\"minecraft:command_block\"},\"levels\":[[[\"C\"]]]}");
+            Community.load(folder);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        check(Blueprint.byName("hut") != null, "the fetched building is missing");
+        check(Blueprint.byName("trap") == null, "a command block was let in");
+        check(Blueprint.byName("house") != null, "the datapack buildings are gone");
+        Blueprint.community(java.util.Map.of());
         helper.succeed();
     }
 
