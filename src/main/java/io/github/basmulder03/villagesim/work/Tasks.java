@@ -65,7 +65,7 @@ public final class Tasks {
     /** Closer than this, an archer fights hand to hand. */
     private static final double TOO_CLOSE = 3;
     private static final int RAID_RADIUS = 64;
-    private static final List<Activity> OFF_DUTY = List.of(Activity.EAT, Activity.SHOP);
+    private static final List<Activity> OFF_DUTY = List.of(Activity.EAT, Activity.LEARN, Activity.SHOP);
 
     /** What villagers eat. */
     public static final TagKey<Item> MEALS = TagKey.create(Registries.ITEM,
@@ -111,6 +111,11 @@ public final class Tasks {
                 case SHOP -> Market.shop(villager, level, here, unreachable);
                 case SMITH -> Tools.smith(villager, level, here, storage);
                 case CONSOLE -> console(villager, level, here);
+                case LEARN -> Study.lesson(villager, level, here);
+                case TEACH -> Study.attend(level, here, BuildingType.SCHOOL, "teach", 200,
+                        () -> villager.addExperience(XP));
+                case LIBRARY -> Study.attend(level, here, BuildingType.LIBRARY, "library", 200,
+                        () -> villager.addExperience(XP));
                 case SERVE -> serve(villager, level, here, storage);
                 case HARVEST -> harvest(villager, level, here, unreachable);
                 case CHOP -> chop(villager, level, here, unreachable);

@@ -1,0 +1,32 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "plate": "villagesim:block/school_token",
+    "particle": "villagesim:block/school_token"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        2,
+        15
+      ],
+      "to": [
+        14,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#plate"
+        }
+      }
+    }
+  ]
+}

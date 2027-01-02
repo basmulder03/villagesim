@@ -9,5 +9,7 @@
  "knight_token": {"subject": "a steel knight helmet with a red plume", "face": [40, 55, 110]},
  "archer_token": {"subject": "a round archery target with an arrow in the bullseye", "face": [50, 100, 55]},
  "blacksmith_token": {"subject": "a black iron anvil with a hammer", "face": [190, 100, 40]},
- "priest_token": {"subject": "a closed holy book with a golden cross on the cover", "face": [110, 70, 150]}
+ "priest_token": {"subject": "a closed holy book with a golden cross on the cover", "face": [110, 70, 150]},
+ "teacher_token": {"subject": "a white feather quill standing in a black inkwell", "face": [60, 130, 130]},
+ "librarian_token": {"subject": "a stack of three thick colorful books", "face": [120, 80, 50]}
 }

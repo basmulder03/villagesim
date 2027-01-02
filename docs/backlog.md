@@ -109,8 +109,8 @@ Release 1 (R1) is a small but complete village: farmer, lumberjack, miner, cook,
 
 - [x] **10.1 As a player, villagers have children, grow up and grow old.**
 - [x] **10.2 As a player, a death is mourned and remembered.** Names, graves in a cemetery, slower work for family, a priest who shortens it.
-- [ ] **10.3 As a player, education opens jobs.** School and teacher, university and professor, library and librarian.
-- [ ] **10.4 As a player, an apprentice learns from a master.** Working beside one raises skill faster.
+- [x] **10.3 As a player, education opens jobs.** School and teacher, university and professor, library and librarian.
+- [x] **10.4 As a player, an apprentice learns from a master.** Working beside one raises skill faster.
 
 ## Later releases
 

@@ -101,12 +101,17 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     private int owed;
     /** The token of the home this villager lives in. */
     private BlockPos home;
+    private static final int SCHOOLED = 6000;
+    private static final int APPRENTICE_RANGE = 8;
+    private static final int MASTER_LEAD = 2;
     /** Ticks lived since first seen, which is what ageing counts. */
     private int lived;
     private java.util.UUID mother;
     private java.util.UUID father;
     /** Ticks left of mourning; the work goes slower meanwhile. */
     private int grief;
+    /** Ticks of lessons had. */
+    private int study;
     /** Above zero for a travelling merchant: the ticks until it moves on. */
     private int leavesIn;
     private int actionTicksLeft;
@@ -255,6 +260,14 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
 
     public void setLived(int ticks) {
         lived = ticks;
+    }
+
+    public boolean isSchooled() {
+        return study >= SCHOOLED;
+    }
+
+    public void study(int ticks) {
+        study += ticks;
     }
 
     public boolean isGrieving() {
@@ -434,7 +447,12 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     }
 
     public void addExperience(int amount) {
-        experience += amount;
+        // An apprentice working beside a master of the same branch learns twice as fast.
+        boolean master = job != null && !level().getEntitiesOfClass(VillagerEntity.class,
+                getBoundingBox().inflate(APPRENTICE_RANGE), other -> other != this && other.isAlive()
+                        && other.job != null && other.job.root() == job.root()
+                        && other.skillLevel() >= skillLevel() + MASTER_LEAD).isEmpty();
+        experience += master ? amount * 2 : amount;
     }
 
     /**
@@ -574,6 +592,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         output.putInt("leaves_in", leavesIn);
         output.putInt("lived", lived);
         output.putInt("grief", grief);
+        output.putInt("study", study);
         output.putString("mother", mother == null ? "" : mother.toString());
         output.putString("father", father == null ? "" : father.toString());
         home().ifPresent(pos -> output.putLong("home", pos.asLong()));
@@ -603,6 +622,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         leavesIn = input.getIntOr("leaves_in", 0);
         lived = input.getIntOr("lived", 0);
         grief = input.getIntOr("grief", 0);
+        study = input.getIntOr("study", 0);
         mother = id(input.getStringOr("mother", ""));
         father = id(input.getStringOr("father", ""));
         home = input.getLong("home").map(BlockPos::of).orElse(null);
@@ -623,6 +643,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         tag.putInt("leaves_in", leavesIn);
         tag.putInt("lived", lived);
         tag.putInt("grief", grief);
+        tag.putInt("study", study);
         tag.putString("mother", mother == null ? "" : mother.toString());
         tag.putString("father", father == null ? "" : father.toString());
         home().ifPresent(pos -> tag.putLong("home", pos.asLong()));
@@ -652,6 +673,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         leavesIn = tag.getInt("leaves_in");
         lived = tag.getInt("lived");
         grief = tag.getInt("grief");
+        study = tag.getInt("study");
         mother = id(tag.getString("mother"));
         father = id(tag.getString("father"));
         home = tag.contains("home") ? BlockPos.of(tag.getLong("home")) : null;

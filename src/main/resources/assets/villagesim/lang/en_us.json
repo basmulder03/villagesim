@@ -130,5 +130,14 @@
   "item.villagesim.priest_token": "Priest Token",
   "job.villagesim.priest": "Priest",
   "block.villagesim.church_token": "Church Token",
-  "building.villagesim.church": "Church"
+  "building.villagesim.church": "Church",
+  "message.villagesim.job_unschooled": "A %s has to go to school first: children and the unemployed learn there while a teacher works",
+  "item.villagesim.teacher_token": "Teacher Token",
+  "job.villagesim.teacher": "Teacher",
+  "item.villagesim.librarian_token": "Librarian Token",
+  "job.villagesim.librarian": "Librarian",
+  "block.villagesim.school_token": "School Token",
+  "building.villagesim.school": "School",
+  "block.villagesim.library_token": "Library Token",
+  "building.villagesim.library": "Library"
 }

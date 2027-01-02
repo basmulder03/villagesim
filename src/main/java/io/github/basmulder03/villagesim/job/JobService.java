@@ -1,5 +1,6 @@
 package io.github.basmulder03.villagesim.job;
 
+import io.github.basmulder03.villagesim.config.ServerConfig;
 import io.github.basmulder03.villagesim.village.Reputation;
 import io.github.basmulder03.villagesim.village.Village;
 import io.github.basmulder03.villagesim.village.data.VillageStore;
@@ -37,6 +38,12 @@ public final class JobService {
         }
         if (villager.job().equals(Optional.of(job))) {
             return refused("message.villagesim.job_already", name(job));
+        }
+        // Specialising within the branch one already works in needs no more schooling.
+        if (!operator && ServerConfig.REQUIRE_SCHOOLING.get() && !villager.isSchooled()
+                && Profession.of(job).map(Profession::schooling).orElse(false)
+                && !villager.job().map(old -> old.root() == job.root()).orElse(false)) {
+            return refused("message.villagesim.job_unschooled", name(job));
         }
         villager.setJob(job);
         return new Result(true, Component.translatable("message.villagesim.job_given", name(job)));
