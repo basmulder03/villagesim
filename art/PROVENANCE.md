@@ -26,3 +26,4 @@ Profession tokens are one shared round coin, drawn by `coin()` in `art/tools/gen
 | miner_token | 4005 |
 | knight_token | 4002 |
 | archer_token | 4005 |
+| blacksmith_token | 4001 |

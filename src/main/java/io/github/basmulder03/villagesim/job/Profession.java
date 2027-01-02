@@ -16,12 +16,13 @@ import java.util.function.Function;
  * @param tool      item tag of the tool worked with, as {@code #minecraft:hoes}, or an item only shown in hand
  * @param wardrobe  theme in {@code data/villagesim/wardrobe}
  * @param gear      3D piece worn for the job, such as a quiver
+ * @param ammo      item tag of what the tool shoots
  * @param salary    coins a day at skill level 0
  * @param strikes   whether unpaid workers stop, instead of working slower
  * @param plan      activities, the most urgent first
  */
 public record Profession(int workStart, int workEnd, String tool, String wardrobe, Optional<String> gear,
-        int salary, boolean strikes,
+        Optional<String> ammo, int salary, boolean strikes,
         int health, int damage, int armor, List<Activity> plan) {
     public static final int DAY_TICKS = 24000;
     /** Everyone eats when hungry; activities above this priority come before the meal. */
@@ -58,7 +59,7 @@ public record Profession(int workStart, int workEnd, String tool, String wardrob
                 .sorted(Map.Entry.<Activity, Integer>comparingByValue(Comparator.reverseOrder()))
                 .map(Map.Entry::getKey).toList();
         return Optional.of(new Profession(start.get(), end.get(), tool.get(), wardrobe.get(),
-                first(chain, JobDefinition::gear),
+                first(chain, JobDefinition::gear), first(chain, JobDefinition::ammo),
                 first(chain, JobDefinition::salary).orElse(10), first(chain, JobDefinition::strikes).orElse(false),
                 first(chain, JobDefinition::health).orElse(20), first(chain, JobDefinition::damage).orElse(5),
                 first(chain, JobDefinition::armor).orElse(0), plan));

@@ -31,14 +31,15 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 //? if >=26.1 {
-/*import net.minecraft.world.entity.projectile.arrow.Arrow;
+/*import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 *///?} else {
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 //?}
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -108,6 +109,7 @@ public final class Tasks {
                 case EQUIP -> Tools.equip(villager, level, storage);
                 case EAT -> eat(villager, level, here, storage, unreachable);
                 case SHOP -> Market.shop(villager, level, here, unreachable);
+                case SMITH -> Tools.smith(villager, level, here, storage);
                 case SERVE -> serve(villager, level, here, storage);
                 case HARVEST -> harvest(villager, level, here, unreachable);
                 case CHOP -> chop(villager, level, here, unreachable);
@@ -421,22 +423,26 @@ public final class Tasks {
     /** Only from a distance and with nobody of the village in the way; otherwise the next activity takes over. */
     private static Optional<Task> shoot(VillagerEntity villager, ServerLevel level, Village village) {
         return enemy(villager, level, village)
-                .filter(monster -> !villager.tool().isEmpty() && clearShot(villager, level, monster))
+                .filter(monster -> !villager.tool().isEmpty() && !villager.ammo().isEmpty()
+                        && clearShot(villager, level, monster))
                 .map(monster -> new Task("shoot", monster::blockPosition, VillagerAction.SHOOT, 30,
                         () -> monster.isAlive() && villager.hasLineOfSight(monster)
                                 && clearShot(villager, level, monster),
                         () -> {
-                            if (villager.tool().isEmpty()) {
+                            ItemStack ammo = villager.ammo();
+                            if (villager.tool().isEmpty() || ammo.isEmpty()) {
                                 return;
                             }
-                            // shortcut: arrows are free; ask for them from storage once fletching exists.
-                            Arrow arrow = new Arrow(level, villager, new ItemStack(Items.ARROW), villager.tool());
+                            ArrowItem kind = ammo.getItem() instanceof ArrowItem other
+                                    ? other : (ArrowItem) Items.ARROW;
+                            AbstractArrow arrow = kind.createArrow(level, ammo, villager, villager.tool());
                             double x = monster.getX() - villager.getX();
                             double z = monster.getZ() - villager.getZ();
                             // Aimed a little high, to make up for the drop.
                             arrow.shoot(x, monster.getY(0.33) - arrow.getY() + Math.sqrt(x * x + z * z) * 0.2, z,
                                     1.6F, 6F / (1 + villager.skillLevel() * 0.25F));
                             level.addFreshEntity(arrow);
+                            ammo.shrink(1);
                             Tools.use(villager);
                             villager.addExperience(XP / 2);
                         }).watching(monster, RADIUS));

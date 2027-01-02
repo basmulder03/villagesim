@@ -36,11 +36,11 @@ def villagers_scene(run):
 
 
 def gear_scene(run):
-    """A knight and an archer from behind and from the side: scabbard and quiver."""
+    """Archers from behind and from the side: the quiver and its arrows."""
     clear_villagers(run)
-    for x, job, yaw in ((12, "knight", 0), (10, "archer", 0), (7, "archer", 90), (5, "knight", 270)):
+    for x, job, yaw in ((10, "archer", 0), (8, "archer", 30), (6, "archer", 90)):
         run(f"summon villagesim:villager {x} 140 8 {{NoAI:1b,Rotation:[{yaw}f,0f],job:\"{job}\"}}")
-    run("tp Dev 8.5 141.8 3.5 facing 8.5 140.9 8")
+    run("tp Dev 8 141.8 5.2 facing 8 141.1 8")
 
 
 def sleep_scene(run):

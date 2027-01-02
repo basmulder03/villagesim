@@ -77,6 +77,8 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
     private final SimpleContainer inventory = new SimpleContainer(8);
     /** The real tool of the job; the hand shows it while at work. */
     private ItemStack tool = ItemStack.EMPTY;
+    /** Arrows in the quiver. */
+    private ItemStack ammo = ItemStack.EMPTY;
     // No initializer: goals are registered from the superclass constructor.
     private WorkGoal work;
     // Server side only; clients see the job through the clothes.
@@ -301,6 +303,14 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         tool = stack;
     }
 
+    public ItemStack ammo() {
+        return ammo;
+    }
+
+    public void setAmmo(ItemStack stack) {
+        ammo = stack;
+    }
+
     public Optional<JobType> job() {
         return Optional.ofNullable(job);
     }
@@ -325,6 +335,9 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         if (!tool.isEmpty()) {
             spawnAtLocation(level, tool);
         }
+        if (!ammo.isEmpty()) {
+            spawnAtLocation(level, ammo);
+        }
         inventory.removeAllItems().forEach(stack -> spawnAtLocation(level, stack));
     }
     *///?} else {
@@ -333,6 +346,9 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         super.dropEquipment();
         if (!tool.isEmpty()) {
             spawnAtLocation(tool);
+        }
+        if (!ammo.isEmpty()) {
+            spawnAtLocation(ammo);
         }
         inventory.removeAllItems().forEach(this::spawnAtLocation);
     }
@@ -367,6 +383,13 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
                     Block.popResource(level(), blockPosition(), left);
                 }
                 tool = ItemStack.EMPTY;
+            }
+            if (!ammo.isEmpty() && profession.ammo().isEmpty()) {
+                ItemStack left = inventory.addItem(ammo);
+                if (!left.isEmpty()) {
+                    Block.popResource(level(), blockPosition(), left);
+                }
+                ammo = ItemStack.EMPTY;
             }
         });
         setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
@@ -475,6 +498,9 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         if (!tool.isEmpty()) {
             output.store("tool", ItemStack.CODEC, tool);
         }
+        if (!ammo.isEmpty()) {
+            output.store("ammo", ItemStack.CODEC, ammo);
+        }
     }
 
     @Override
@@ -486,6 +512,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         readJob(input.getStringOr("job", ""), input.getIntOr("job_experience", 0));
         readInventoryFromTag(input);
         tool = input.read("tool", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        ammo = input.read("ammo", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         sinceMeal = input.getIntOr("since_meal", 0);
         sincePay = input.getIntOr("since_pay", 0);
         coins = input.getIntOr("coins", 0);
@@ -512,6 +539,9 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         if (!tool.isEmpty()) {
             tag.put("tool", tool.save(registryAccess()));
         }
+        if (!ammo.isEmpty()) {
+            tag.put("ammo", ammo.save(registryAccess()));
+        }
     }
 
     @Override
@@ -523,6 +553,7 @@ public final class VillagerEntity extends PathfinderMob implements InventoryCarr
         readJob(tag.getString("job"), tag.getInt("job_experience"));
         readInventoryFromTag(tag, registryAccess());
         tool = ItemStack.parseOptional(registryAccess(), tag.getCompound("tool"));
+        ammo = ItemStack.parseOptional(registryAccess(), tag.getCompound("ammo"));
         sinceMeal = tag.getInt("since_meal");
         sincePay = tag.getInt("since_pay");
         coins = tag.getInt("coins");

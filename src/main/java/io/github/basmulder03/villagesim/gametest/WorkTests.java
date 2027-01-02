@@ -143,9 +143,11 @@ final class WorkTests {
         check(scene.task().isEmpty(), "logs against planks were taken for a tree");
         level.setBlockAndUpdate(base.east(), Blocks.AIR.defaultBlockState());
         List<String> done = scene.work();
-        check(done.equals(List.of("chop", "deliver")), "lumberjack did " + done);
+        // Then makes a wooden axe out of one of the logs.
+        check(done.equals(List.of("chop", "deliver", "craft")), "lumberjack did " + done);
+        check(scene.worker().tool().is(Items.WOODEN_AXE), "no wooden axe was made");
         check(level.getBlockState(base).is(Blocks.OAK_SAPLING), "no sapling planted");
-        check(scene.stored(Items.OAK_LOG) == 3, "the logs are not in storage");
+        check(scene.stored(Items.OAK_LOG) == 2, "the logs are not in storage");
         scene.end();
         helper.succeed();
     }
@@ -206,6 +208,7 @@ final class WorkTests {
         worker.setJob(JobType.ARCHER);
         check(worker.skillLevel() >= 2, "specialising lost the experience");
         worker.setTool(new ItemStack(Items.BOW));
+        worker.setAmmo(new ItemStack(Items.ARROW, 2));
         //? if >=26.1 {
         /*Monster far = (Monster) EntityTypes.ZOMBIE.create(scene.level(),
                 net.minecraft.world.entity.EntitySpawnReason.COMMAND);
@@ -219,6 +222,7 @@ final class WorkTests {
         check(shot.name().equals("shoot") && shot.reach() > 4, "the archer did " + shot.name());
         shot.finish().run();
         check(worker.tool().getDamageValue() == 1, "the bow did not wear");
+        check(worker.ammo().getCount() == 1, "the arrow was not used up");
         var arrows = scene.level().getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
                 new net.minecraft.world.phys.AABB(scene.floor()).inflate(8),
                 entity -> entity.getType().getDescriptionId().endsWith(".arrow"));
@@ -249,6 +253,30 @@ final class WorkTests {
         check(task.equals("fight"), "the guard did " + task);
         Raids.end(level);
         check(Raids.raiders(level).isEmpty(), "raiders stayed");
+        scene.end();
+        helper.succeed();
+    }
+
+    /** A blacksmith forges a stone hoe for a farmer, who swaps the wooden one for it. */
+    static void smith(GameTestHelper helper) {
+        Scene scene = scene(helper, 140, JobType.BLACKSMITH);
+        VillagerEntity farmer = new VillagerEntity(ModEntities.VILLAGER.get(), scene.level());
+        farmer.setPos(scene.worker().position());
+        farmer.setNoGravity(true);
+        scene.level().addFreshEntity(farmer);
+        farmer.setJob(JobType.FARMER);
+        farmer.setTool(new ItemStack(Items.WOODEN_HOE));
+        scene.chest().setItem(0, new ItemStack(Items.COBBLESTONE, 2));
+        scene.chest().setItem(1, new ItemStack(Items.IRON_INGOT, 2));
+        scene.chest().setItem(2, new ItemStack(Items.OAK_PLANKS, 1));
+        List<String> done = scene.work();
+        // A novice smith cannot forge iron yet.
+        check(done.equals(List.of("forge")), "smith did " + done);
+        check(scene.stored(Items.STONE_HOE) == 1 && scene.stored(Items.IRON_INGOT) == 2
+                && scene.stored(Items.COBBLESTONE) == 0, "wrong materials were used");
+        Tasks.find(farmer, Set.of(), true).orElseThrow().finish().run();
+        check(farmer.tool().is(Items.STONE_HOE) && scene.stored(Items.WOODEN_HOE) == 1, "the hoes were not swapped");
+        farmer.discard();
         scene.end();
         helper.succeed();
     }
@@ -479,6 +507,7 @@ final class WorkTests {
         level.setBlock(ore, Blocks.IRON_ORE.defaultBlockState(), Block.UPDATE_CLIENTS);
         check(!Builds.missing(level, village).isEmpty(), "no materials asked for");
         stock(scene, Map.of(Items.OAK_FENCE, 128, Items.OAK_PLANKS, 64, Items.TORCH, 64, Items.COBBLESTONE, 32));
+        scene.worker().setTool(new ItemStack(Items.NETHERITE_PICKAXE));
         runAll(scene, 3000);
         check(Mining.next(level, site).isEmpty(), "unfinished: " + Mining.next(level, site));
         check(VillageStore.find(level.getServer(), village.id()).orElseThrow().sites().getFirst().done(),
